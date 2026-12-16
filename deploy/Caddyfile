@@ -1,0 +1,10 @@
+{$HARNESS_DOMAIN} {
+	encode gzip
+	reverse_proxy harness:8787 {
+		# deliveries may take up to the harness's 50 s guard; keep the line open
+		transport http {
+			read_timeout 120s
+			write_timeout 120s
+		}
+	}
+}

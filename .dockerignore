@@ -1,0 +1,15 @@
+.env
+.env.*
+.venv/
+var/
+logs/
+**/__pycache__/
+.pytest_cache/
+.git/
+ledger/
+conversations/
+deliveries/
+orders/
+releases/
+docs/
+tests/

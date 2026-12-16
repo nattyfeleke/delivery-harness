@@ -1,0 +1,30 @@
+# On the VPS:  cd ~/delivery-harness/deploy && docker compose up -d --build
+# Caddy gets a free HTTPS certificate for $HARNESS_DOMAIN and forwards to the harness.
+services:
+  harness:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env            # GEMINI_API_KEY, SIMHOURS_SIGNING_SECRET, PUBLIC_BASE_URL, ...
+    volumes:
+      - ../data:/data            # SQLite, product workspaces, ledger/ conversations/ deliveries/ orders/
+    expose:
+      - "8787"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HARNESS_DOMAIN: ${HARNESS_DOMAIN:?set HARNESS_DOMAIN in deploy/.env, e.g. harness.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - harness
+
+volumes:
+  caddy_data:
+  caddy_config:
