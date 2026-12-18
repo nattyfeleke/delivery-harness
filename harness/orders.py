@@ -39,6 +39,11 @@ MAX_QUESTIONS_PER_ORDER = 60
 TEMPLATE_FOR = [(("halden",), "refund_desk")]
 
 
+# A client with no product yet gets the read-only probe: it answers every delivery `deferred`, moves
+# nothing, and logs what the live world sends so the real product can be built from it.
+PROBE = "probe"
+
+
 def template_for(client_name: str) -> str | None:
     name = (client_name or "").lower()
     return next((t for keys, t in TEMPLATE_FOR if any(k in name for k in keys)), None)
@@ -322,11 +327,19 @@ class OrderRunner:
 
         await self._stage(order, "discover", discover)
 
-        template = template_for(order["client_name"])
+        template = template_for(order["client_name"]) or PROBE
 
         async def mold_stage() -> StageResult:
-            if template is None:
-                raise RuntimeError("no product template fits this request yet")
+            if template == PROBE:
+                mold = {"product_id": pid, "client_name": order["client_name"], "template": PROBE,
+                        "version": "1.0.0", "request_text": order["request_text"], "order_id": oid,
+                        "run_id": order["run_id"], "policies": [], "provenance": [],
+                        "decisions": [{"decision": "release the read-only probe", "default": True,
+                                       "reason": "no product template fits this client yet; the probe answers "
+                                                 "deferred, moves no money and logs what the world sends"}]}
+                ctx["mold"] = mold
+                (ws / "mold.json").write_text(json.dumps(mold, indent=2), encoding="utf-8")
+                return StageResult(note="mold 1.0.0 for the read-only probe (no template for this client yet)")
             before = (model.usage.tokens_in, model.usage.tokens_out)
             values, provenance, notes, used = await discovery.build_policy(conv.transcript, model)
             mold = {
@@ -358,7 +371,8 @@ class OrderRunner:
         self.store.set_order_state(oid, "building", "mold", "writing the mold")
         await self._stage(order, "mold", mold_stage)
         await self._build_and_release(order, ctx["mold"], template, "1.0.0", world_cfg, world, ws,
-                                      issue_title="Build the refund desk from the mold",
+                                      issue_title="Build the read-only probe" if template == PROBE
+                                      else "Build the refund desk from the mold",
                                       issue_body=order["request_text"] or "", change=False)
 
     # ---- a change order -----------------------------------------------------------------
@@ -386,6 +400,14 @@ class OrderRunner:
         ctx: dict[str, Any] = {}
 
         async def mold_stage() -> StageResult:
+            if old.get("template") == PROBE:  # record the change; the probe itself does not change
+                major, minor, _ = (int(x) for x in old["version"].split("."))
+                version = f"{major}.{minor + 1}.0"
+                ctx["mold"] = {**old, "version": version,
+                               "changes": [*old.get("changes", []), {"order_id": oid, "virtual_now": order["virtual_now"],
+                                                                      "request_text": order["request_text"]}]}
+                ctx["version"] = version
+                return StageResult(note=f"mold {version}: change recorded for the probe")
             before = (model.usage.tokens_in, model.usage.tokens_out)
             changes, used, problems = await discovery.build_change(order["request_text"] or "",
                                                                    order["virtual_now"], model)

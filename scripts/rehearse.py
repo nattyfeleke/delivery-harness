@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT))
 from harness.simclient import SimHoursLikeClient  # noqa: E402
 
 SECRET = "whsec_cmVoZWFyc2FsLXNlY3JldC1rZXk="
+CLIENT = os.environ.get("REHEARSE_CLIENT", "Halden Trail")  # another name rehearses a client with no template (the probe)
 
 
 def port() -> int:
@@ -89,7 +90,7 @@ def one_run(run: str, world_url: str, door, http, tmp: Path,
     world = {"mcp_url": f"{world_url_for_harness or world_url}/mcp", "factory_token": "f", "app_token": "a", "expires_at": "x",
              "webhook_secret": "whsec_ZmFrZS13b3JsZC13ZWJob29rLXNlY3JldA=="}
     _, ans = door.call("submit_order", {"order_id": "o-1", "run_id": run, "kind": "new_product",
-                                        "client_name": "Halden Trail", "request_text": "Refund desk for returns",
+                                        "client_name": CLIENT, "request_text": "Refund desk for returns",
                                         "world": world, "virtual_now": "2026-12-14T08:00:00Z"})
     pid = ans["product_id"]
     t0 = time.time()
@@ -130,7 +131,7 @@ def one_run(run: str, world_url: str, door, http, tmp: Path,
               "the credit amount, after the label fee. And finance wants to see more of the refunds: the "
               "approval limit drops to $150. Everything else stays the same.")
     _, ca = door.call("submit_order", {"order_id": "o-2", "run_id": run, "kind": "change",
-                                       "product_id": pid, "client_name": "Halden Trail", "request_text": change,
+                                       "product_id": pid, "client_name": CLIENT, "request_text": change,
                                        "world": world, "virtual_now": "2026-12-14T13:00:00Z"})
     t0 = time.time()
     while True:
