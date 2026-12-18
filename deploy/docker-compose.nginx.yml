@@ -1,0 +1,11 @@
+# For a server that already runs nginx: only the harness, on 127.0.0.1:8787; nginx forwards to it.
+#   cd ~/delivery-harness/deploy && docker compose -f docker-compose.nginx.yml up -d --build
+services:
+  harness:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env            # GEMINI_API_KEY, SIMHOURS_SIGNING_SECRET, PUBLIC_BASE_URL, ...
+    volumes:
+      - ../data:/data            # SQLite, product workspaces, ledger/ conversations/ deliveries/ orders/
+    ports:
+      - "127.0.0.1:8787:8787"    # reachable only through nginx

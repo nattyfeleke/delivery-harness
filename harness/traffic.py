@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from collections import defaultdict
 from typing import Any
@@ -21,6 +22,8 @@ import httpx
 
 from .records import Records
 from .store import Store
+
+log = logging.getLogger(__name__)
 
 
 class Traffic:
@@ -43,6 +46,9 @@ class Traffic:
         if existing and existing["result_json"]:
             self.store.count_repeat(request_id)
             result = json.loads(existing["result_json"])
+            if result.get("status") == "deferred" and request_id not in self._inflight:
+                # "deferred" was a promise, not an answer: a re-sent request gets the finished result.
+                result = await self._finished(product_id, request_id, kind, virtual_now, payload, existing, result)
             self._log(run_id, request_id, product_id, kind, virtual_now, result, started, repeat=True)
             return result
 
@@ -87,6 +93,27 @@ class Traffic:
             return public
         finally:
             self._inflight.pop(request_id, None)
+
+    async def _finished(self, product_id: str, request_id: str, kind: str, virtual_now: str | None,
+                        payload: dict[str, Any] | None, existing: dict[str, Any],
+                        first: dict[str, Any]) -> dict[str, Any]:
+        """The final answer for a request first answered `deferred`: the background result if it is in,
+        else the request served again (safe: the product keeps each ticket's decision and keys every
+        side effect). Still unfinished, or failing: the first answer, unchanged."""
+        if existing.get("final_json"):
+            final = json.loads(existing["final_json"])
+            if final.get("status") in ("handled", "rejected"):
+                return self._public({**final, "request_id": request_id})
+        try:
+            res = await asyncio.wait_for(self._serve(product_id, request_id, kind, virtual_now, payload),
+                                         timeout=self.guard_s)
+        except Exception as exc:  # TimeoutError included
+            log.info("re-sent deferred %s still unfinished: %s", request_id, type(exc).__name__)
+            return first
+        if res.get("status") in ("handled", "rejected"):
+            self.store.finish_delivery(request_id, res)
+            return self._public({**res, "request_id": request_id})
+        return first
 
     async def _serve(self, product_id: str, request_id: str, kind: str, virtual_now: str | None,
                      payload: dict[str, Any] | None, attempts: int = 4) -> dict[str, Any]:

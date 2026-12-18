@@ -22,7 +22,7 @@ _TRANSIENT_MARKERS = ("503", "502", "504", "service unavailable", "service_unava
 # Errors that will not change on a retry. Any other tool error is retried a few times: every call
 # that changes something carries an idempotency key, so a retry cannot repeat a side effect.
 _PERMANENT_MARKERS = ("not found", "unknown", "invalid", "exceed", "refuse", "denied", "forbidden", "unauthori",
-                      "validation", "required", "not allowed", "already", "no such")
+                      "validation", "required", "not allowed", "already", "no such", "out of stock", "out_of_stock")
 _GENERIC_RETRIES = 3
 
 

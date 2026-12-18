@@ -415,18 +415,32 @@ async def teamchat_request_approval(channel: str, subject: str, amount: int, rea
         raise Refused("channel_unknown", f"no channel {channel}")
 
     def do():
-        STATE["approvals"].append({"channel": channel, "subject": subject, "amount": amount / 100})
-        aid = f"ap_{len(STATE['approvals'])}"
-        asyncio.get_running_loop().create_task(_send_later("approval.decided", {
-            "approval_id": aid, "subject": subject, "amount": amount, "decision": "approved", "by": "tomas"},
-            times=2))
+        aid = f"ap_{len(STATE['approvals']) + 1}"
+        rec = {"approval_id": aid, "channel": channel, "subject": subject, "amount": amount / 100,
+               "status": "pending"}
+        STATE["approvals"].append(rec)
+        if any(t in subject for t in REJECT_BY_POLL_ONLY):
+            # Rejected, and the approval.decided webhook is never sent: only teamchat_get_approval tells.
+            async def decide_quietly():
+                await asyncio.sleep(2)
+                rec["status"] = "rejected"
+            asyncio.get_running_loop().create_task(decide_quietly())
+        else:
+            rec["status"] = "approved"
+            asyncio.get_running_loop().create_task(_send_later("approval.decided", {
+                "approval_id": aid, "subject": subject, "amount": amount, "decision": "approved", "by": "tomas"},
+                times=2))
         return {"approval_id": aid, "status": "pending"}
     return _once("teamchat_request_approval", idempotency_key, do)
 
 
 @handler
 async def teamchat_get_approval(approval_id: str) -> dict:
-    return service("teamchat_get_approval", {"approval_id": approval_id, "status": "pending"})
+    rec = next((a for a in STATE["approvals"] if a["approval_id"] == approval_id), None)
+    if rec is None:
+        raise Refused("not_found", f"no approval {approval_id}")
+    return service("teamchat_get_approval", {"approval_id": approval_id, "status": rec["status"],
+                                             "amount": int(rec["amount"] * 100), "subject": rec["subject"]})
 
 
 @handler
@@ -435,6 +449,8 @@ async def teamchat_post(channel: str, text: str, idempotency_key: str) -> dict:
 
 
 _event_n = 0
+# Tickets whose approval is rejected without an approval.decided webhook (the app must poll for it).
+REJECT_BY_POLL_ONLY = ("T-C1",)
 
 
 async def _send_later(kind: str, data: dict[str, Any], times: int) -> None:
@@ -468,6 +484,7 @@ for _name in HANDLERS:  # register names so the SDK routes tools/call; schemas c
 async def state(_: Request) -> JSONResponse:
     s = {k: v for k, v in STATE.items() if k not in ("by_key", "effects")}
     s["repeated_effects"] = [f"{t}:{k}" for (t, k), n in STATE["effects"].items() if n > 1]
+    s["replies_by_ticket"] = {tid: len(r) for tid, r in STATE["replies"].items()}
     return JSONResponse(s)
 
 
@@ -477,7 +494,9 @@ async def add_ticket(request: Request) -> JSONResponse:
     email = t.get("from") or t.get("email") or ""
     order = next((oid for oid, o in ORDERS.items() if o["email"] == email), "")
     t.setdefault("email", email)
-    t.setdefault("customer", ORDERS[order]["customer"] if order else "")
+    # The ticket's customer is the person writing: the buyer when the email is the order's, else (a
+    # gift recipient, a stranger) their own id.
+    t.setdefault("customer", ORDERS[order]["customer"] if order else "cust-" + email.split("@")[0] if email else "")
     TICKETS[t["ticket_id"]] = t
     return JSONResponse({"ok": True})
 

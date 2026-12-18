@@ -32,6 +32,7 @@ Return ONLY a JSON object with these keys:
   items: list of {line_id, part_id, reason, unused, missing_parts}
       line_id: one of the order's line ids listed below (null if you cannot tell)
       part_id: a kit part id if they return only one part of a kit, else null
+               (a part they say they keep is not returned: "sending the pan back, keeping the pot" -> the pan)
       reason: one of changed_mind, defective, damaged_on_arrival, wrong_item, other
               (too big/small, don't like it, no longer needed -> changed_mind;
                broke or failed in normal use -> defective; arrived broken/cracked -> damaged_on_arrival;
@@ -123,6 +124,17 @@ def _negated_use(low: str) -> bool:
     return bool(re.search(_NEG + r"(?:\w+\s+){0,2}(?:used|worn|wore|opened|washed)\b", low))
 
 
+_KEEP = (r"\b(keep|keeping|kept|hold(ing)? on to|hang(ing)? on to|not (returning|sending)( back)?|except( for)?|"
+         r"without|minus|other than)\s+(the\s+|my\s+|its\s+)?")
+
+
+def _kept(label: str, low: str) -> bool:
+    """True when every mention of the part is as something the customer keeps."""
+    mentions = len(re.findall(rf"\b{re.escape(label)}s?\b", low))
+    kept = len(re.findall(_KEEP + rf"{re.escape(label)}s?\b", low))
+    return mentions > 0 and kept >= mentions
+
+
 def _part_label(p: Any) -> str:
     return (getattr(p, "name", "") or getattr(p, "part_id", "") or "").strip().lower()
 
@@ -146,8 +158,11 @@ def keyword_reading(text: str, lines: list[Line]) -> Reading:
         # A part is named when its label appears as a word; empty labels never match.
         mentioned_parts = [p for p in ln.kit_parts if _part_label(p) and
                            re.search(rf"\b{re.escape(_part_label(p))}s?\b", low)]
+        # "Sending back the pan, keeping the pot": a part named only as kept (or as missing: "without the
+        # lid") is not the part coming back. If every named part is kept, the kit itself comes back.
+        returned_parts = [p for p in mentioned_parts if not _kept(_part_label(p), low)]
         if len(lines) == 1 or (ln.name and ln.name.lower() in low) or mentioned_parts:
-            part = mentioned_parts[0].part_id if len(mentioned_parts) == 1 and len(ln.kit_parts) > 1 else None
+            part = returned_parts[0].part_id if len(returned_parts) == 1 and len(ln.kit_parts) > 1 else None
             items.append(ReturnItem(ln.line_id, part, reason, unused=unworn or not used, missing_parts=missing))
     wants = next((w for w in ("replacement", "exchange", "credit", "refund") if w in low), None)
     if "money back" in low or "cash back" in low:

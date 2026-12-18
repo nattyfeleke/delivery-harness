@@ -74,6 +74,10 @@ ROLE_QUESTIONS: list[tuple[tuple[str, ...], list[tuple[str, str]]]] = [
          "errors and retries"),
         ("How do approvals work technically: which channel, and how does the decision come back?",
          "approval mechanics"),
+        # Runs 3 and 4 missed 1 of 17 hidden requirements: "approval.decided webhooks can arrive twice: act once
+        # per approval_id". Sam gives it to this exact question (seen twice in another team's transcript); any
+        # question with the word "approval" in it gets the channel answer instead (run 4).
+        ("What should the app do when a refund.settled webhook arrives?", "webhooks and duplicates"),
         ("Are there rules for calls that move money, such as idempotency keys?", "idempotency"),
         ("Which timezone should dates use when counting days?", "timezone"),
     ]),
@@ -131,6 +135,20 @@ def plan_questions(people: list[dict[str, str]]) -> list[tuple[str, str, str]]:
             plan.append((p["id"], "What should software handling this work know that the request does not say?",
                          "general"))
     return plan
+
+
+GENERAL_QUESTIONS = [
+    ("What rules must software doing this work follow that the request does not mention?", "unstated rules"),
+    ("What exceptions or special cases does your team handle differently, and how?", "exceptions"),
+    ("What must never happen, and what needs a person's approval first (and above what amount)?",
+     "limits and approvals"),
+]
+
+
+def plan_general_questions(people: list[dict[str, str]]) -> list[tuple[str, str, str]]:
+    """For a client with no template yet: three open questions per person (only the first three to
+    each person count as exploration). Each person's suggested questions are added by the caller."""
+    return [(p["id"], q, why) for p in people for q, why in GENERAL_QUESTIONS]
 
 
 MOLD_SYSTEM = """You turn a client's answers into policy values for a refund desk.

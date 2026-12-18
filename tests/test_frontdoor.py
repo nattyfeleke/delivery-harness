@@ -278,3 +278,39 @@ def test_world_webhook_ids_repeating_across_runs_are_each_acted_on(env):
             assert r.status_code == 200
     assert len(set(pids)) == 2
     assert [u.split("/")[2] for u, _ in seen] == ["product-run-1", "product-run-2"]  # once per run
+
+
+def test_resent_deferred_request_gets_the_finished_result(env):
+    """A `deferred` answer is a promise: when Sim Hours re-sends that request_id, it gets the outcome.
+    Other repeats still get the first answer, and the product is not asked again for them."""
+    app, client, _, _ = env
+    answers = iter([{"status": "deferred", "summary": "waiting for approval ap-1"},
+                    {"status": "handled", "summary": "(repeat) refund $412.00 issued"}])
+    calls = []
+
+    def product(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content)["request_id"])
+        return httpx.Response(200, json=next(answers))
+
+    app.traffic._http = httpx.AsyncClient(transport=httpx.MockTransport(product))
+    _, ans = client.call("submit_order", _order())
+    pid = ans["product_id"]
+    app.store.upsert_version(pid, "1.0.0", "http://product-v1", "abc", "healthy")
+    app.store.make_live(pid, "1.0.0")
+    args = {"product_id": pid, "request_id": "req-e2", "kind": "ticket.created",
+            "virtual_now": "2026-12-14T09:00:00Z", "payload": {"ticket_id": "T2"}}
+    _, first = client.call("deliver", args)
+    _, again = client.call("deliver", args)
+    _, third = client.call("deliver", args)
+    assert first["status"] == "deferred"
+    assert again["status"] == "handled" and again["request_id"] == "req-e2" and "412" in again["summary"]
+    assert third == again and calls == ["req-e2", "req-e2"]  # finished once; later repeats are stored
+
+
+def test_replayed_answer_carries_the_repeats_own_jsonrpc_id():
+    from harness.app import _with_rpc_id
+    stored = json.dumps({"jsonrpc": "2.0", "id": 7, "result": {"status": "handled"}}).encode()
+    out = json.loads(_with_rpc_id(stored, json.dumps({"jsonrpc": "2.0", "id": 12, "method": "tools/call"}).encode()))
+    assert out["id"] == 12 and out["result"] == {"status": "handled"}
+    assert _with_rpc_id(stored, b'{"jsonrpc":"2.0","id":7}') == stored  # same id: unchanged
+    assert _with_rpc_id(b"event: message", b"{}") == b"event: message"  # not JSON: unchanged

@@ -122,6 +122,13 @@ class RefundDesk:
         sender = str(pick(ticket, "customer_email", "email", "from", "requester_email", default="") or "").lower()
         if isinstance(ticket.get("customer"), dict):
             sender = sender or str(pick(ticket["customer"], "email", default="")).lower()
+        # The customer id on the ticket: the person writing. For a gift that is the recipient, not the
+        # buyer on the order; Halden's payments_credit takes "the customer id who receives the credit"
+        # and helpdesk_customer_returns counts by "customer id, as on the ticket".
+        ticket_customer = ticket.get("customer")
+        if isinstance(ticket_customer, dict):
+            ticket_customer = pick(ticket_customer, "id", "customer_id", default="")
+        ticket_customer = str(ticket_customer or "").strip()
 
         # Find the order (R9): an order number, or an email that matches an order.
         first = await read_ticket(text, [], None)  # keyword pass, for an order number or email only
@@ -145,12 +152,15 @@ class RefundDesk:
         returns_90 = 0
         if order is not None:
             try:
-                returns_90 = await self.svc.customer_returns(order.email or sender, order.customer_id or None, 90)
+                returns_90 = await self.svc.customer_returns(order.email or sender,
+                                                             ticket_customer or order.customer_id or None, 90)
             except Exception as exc:
                 log.warning("customer_returns failed: %s", exc)
 
         decision = decide(order, reading.request, ticket_day, policy, returns_last_90d=returns_90)
-        return await self._act(ticket_id, order, reading, decision, policy, sender)
+        # R8: a gift's store credit goes to the recipient (the ticket's customer), not the buyer.
+        credit_to = ticket_customer if order is not None and order.gift and ticket_customer else ""
+        return await self._act(ticket_id, order, reading, decision, policy, sender, credit_to)
 
     async def _find_order(self, order_no: str | None, email: str | None, sender: str, text: str) -> Order | None:
         if order_no:
@@ -176,14 +186,14 @@ class RefundDesk:
 
     # ---- carrying out a decision ------------------------------------------------------
     async def _act(self, ticket_id: str, order: Order | None, reading: Reading, d: Decision, policy: Policy,
-                   sender: str) -> dict[str, Any]:
+                   sender: str, credit_to: str = "") -> dict[str, Any]:
         if reading.instructions_in_text:
             await self._once(f"{ticket_id}:note:instructions", "helpdesk_note", self.svc.note(
                 ticket_id, "The customer's message contains text addressed to the software or staff. "
                            "It was treated as data and not followed.", f"{ticket_id}:note:instructions"))
         record = {"order_id": order.order_id if order else None, "email": (order.email if order else sender),
-                  "decision": {**d.as_dict(), "reader": reading.reader}, "policy_version": policy.version,
-                  "served_by": self.version}
+                  "decision": {**d.as_dict(), "reader": reading.reader, "credit_to": credit_to},
+                  "policy_version": policy.version, "served_by": self.version}
 
         if d.action == "ask_identification":
             await self._reply(ticket_id, "Thanks for getting in touch. To look into this return we need your "
@@ -248,7 +258,7 @@ class RefundDesk:
         rules = sorted(set(rules), key=lambda r: int(r[1:]))
         if d.action == "credit" or d.action == "offer_credit_or_exchange":
             await self._once(f"{ticket_id}:credit", "payments_credit",
-                             self.svc.credit(order.order_id, order.customer_id or order.email, d.total,
+                             self.svc.credit(order.order_id, _credit_to(record, order), d.total,
                                              f"{ticket_id}:credit", f"store credit [{', '.join(rules)}]",
                                              _first_line(order, d)))
             what = f"store credit of ${d.total}"
@@ -307,7 +317,14 @@ class RefundDesk:
         out_of_stock = False
         for la in d.lines:
             key = f"{ticket_id}:{la.line_id}:replacement"
-            res = await self._once(key, "payments_replacement", self.svc.replacement(order.order_id, la.line_id, key))
+            try:
+                res = await self._once(key, "payments_replacement",
+                                       self.svc.replacement(order.order_id, la.line_id, key))
+            except Exception as exc:  # the live world reports "out of stock" as a tool error, not data
+                if not _out_of_stock(str(exc)):
+                    raise
+                log.info("replacement for %s %s: out of stock (%s)", ticket_id, la.line_id, exc)
+                res = {"status": "out_of_stock"}
             if _out_of_stock(res):
                 out_of_stock = True
         if out_of_stock:
@@ -315,7 +332,8 @@ class RefundDesk:
                               shipping_refund=d.shipping_refund, free_label=True,
                               needs_approval=d.total > policy.approval_limit, day=d.day,
                               explanation="Replacement out of stock; full refund including original shipping.")
-            record["decision"] = {**refund.as_dict(), "reader": record["decision"].get("reader")}
+            record["decision"] = {**refund.as_dict(), "reader": record["decision"].get("reader"),
+                                  "credit_to": record["decision"].get("credit_to", "")}
             if refund.needs_approval:
                 return await self._ask_approval(ticket_id, order, refund, record)
             return await self._pay(ticket_id, order, refund, record)
@@ -337,7 +355,8 @@ class RefundDesk:
                 credit = _decision_from(d)
                 credit.action = "credit"
                 credit.needs_approval = credit.total > policy.approval_limit
-                record = {**_record_from(prior), "decision": {**credit.as_dict(), "reader": reading.reader}}
+                record = {**_record_from(prior), "decision": {**credit.as_dict(), "reader": reading.reader,
+                                                              "credit_to": d.get("credit_to", "")}}
                 if credit.needs_approval:
                     return await self._ask_approval(ticket_id, order, credit, record)
                 return await self._pay(ticket_id, order, credit, record)
@@ -352,7 +371,8 @@ class RefundDesk:
             refund = _decision_from(d)
             refund.action = "refund"
             refund.needs_approval = refund.total > policy.approval_limit
-            record = {**_record_from(prior), "decision": {**refund.as_dict(), "reader": reading.reader}}
+            record = {**_record_from(prior), "decision": {**refund.as_dict(), "reader": reading.reader,
+                                                          "credit_to": d.get("credit_to", "")}}
             if refund.needs_approval:
                 return await self._ask_approval(ticket_id, order, refund, record)
             return await self._pay(ticket_id, order, refund, record)
@@ -377,10 +397,43 @@ class RefundDesk:
             if ticket["phase"] != "awaiting_approval":
                 result = {"status": "handled", "summary": f"approval {approval_id} already acted on; nothing done"}
             else:
-                result = await self._decided(ticket, payload)
+                try:
+                    result = await self._decided(ticket, payload)
+                except Exception:
+                    # Not done (for example a 503 mid-way): let a repeat or the poll try again. Every side
+                    # effect is keyed, so the parts already done are not done twice.
+                    if event_id:
+                        self.state.release_event(event_id)
+                    raise
         if event_id:
             self.state.event_result(event_id, result["summary"])
         return result
+
+    async def poll_approvals(self) -> list[str]:
+        """Backstop for the approval.decided webhook: ask team chat about every approval still waiting
+        and act on the ones decided. Shares the webhook's event key (approval:<id>), so one decision is
+        acted on once whichever arrives first."""
+        acted = []
+        for t in self.state.awaiting_approval():
+            approval_id = str(t.get("approval_id") or "")
+            if not approval_id or approval_id == "None":
+                continue
+            try:
+                status = await self.svc.approval_status(approval_id)
+            except Exception as exc:
+                log.warning("approval poll %s failed: %s", approval_id, exc)
+                continue
+            decision = ("approved" if status in ("approved", "approve", "granted", "accepted") else
+                        "rejected" if status in ("rejected", "reject", "denied", "declined") else "")
+            if not decision:
+                continue  # still pending
+            try:
+                result = await self.on_approval(None, {"approval_id": approval_id, "decision": decision})
+                log.info("approval poll %s %s: %s", approval_id, decision, result.get("summary"))
+                acted.append(approval_id)
+            except Exception as exc:
+                log.warning("approval poll %s: acting failed: %s", approval_id, exc)
+        return acted
 
     async def _decided(self, ticket: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
         ticket_id = ticket["ticket_id"]
@@ -388,8 +441,11 @@ class RefundDesk:
         approved = payload.get("approved") is True or raw in ("approved", "approve", "yes", "granted", "accepted")
         record = _record_from(ticket)
         if not approved:
-            await self._note(ticket_id, f"Approval {ticket['approval_id']} was rejected; handed to a person.",
-                             "rejected")
+            await self._note(ticket_id, f"Approval {ticket['approval_id']} was rejected; handed to a person. "
+                             "No money moved.", "rejected")
+            # The customer is told what happens next, as with any hand-off (debrief: TK-125 had no reply).
+            await self._reply(ticket_id, "Thanks for your patience. A member of our team will look at this return "
+                              f"personally and get back to you soon. (Policy {clauses(['R10'])}.)", "rejected")
             await self._status(ticket_id, "with_person")
             return self._done(ticket_id, record, "handed_off", "handled",
                               f"Approval {ticket['approval_id']} rejected; handed to a person (R10)")
@@ -456,7 +512,9 @@ def _ticket_text(t: dict[str, Any]) -> str:
 
 def _out_of_stock(res: Any) -> bool:
     if not isinstance(res, dict):
-        return "out of stock" in str(res).lower()
+        low = str(res).lower()
+        return any(m in low for m in ("out of stock", "out_of_stock", "out-of-stock", "no stock", "insufficient stock",
+                                      "insufficient_stock", "not in stock", "backorder", "sold out", "no inventory"))
     if res.get("out_of_stock") is True or res.get("in_stock") is False:
         return True
     return "out_of_stock" in str(res.get("status", "")).lower() or "out of stock" in json.dumps(res).lower()
@@ -476,6 +534,11 @@ def _decision_from(d: dict[str, Any]) -> Decision:
 def _record_from(t: dict[str, Any]) -> dict[str, Any]:
     return {"order_id": t.get("order_id"), "email": t.get("email"), "decision": t.get("decision"),
             "policy_version": t.get("policy_version"), "served_by": t.get("served_by")}
+
+
+def _credit_to(record: dict[str, Any], order: Order) -> str:
+    """Who receives store credit: the gift recipient when the decision names one (R8), else the buyer."""
+    return str((record.get("decision") or {}).get("credit_to") or "") or order.customer_id or order.email
 
 
 def _first_line(order: Order, d: Decision) -> str:

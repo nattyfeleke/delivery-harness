@@ -23,6 +23,8 @@ class FakeWorld:
         self.status: dict[str, str] = {}
         self.replies: dict[str, list[str]] = {}
         self.out_of_stock: set[str] = set()
+        self.stock_as_error = False  # the live world answers ok:false "out of stock" instead of data
+        self.approval_status: dict[str, str] = {}  # approval_id -> pending / approved / rejected
         self.fail_next: Counter = Counter()  # tool -> number of 503s to return first
 
     async def call(self, tool: str, args: dict[str, Any]) -> Any:
@@ -57,10 +59,17 @@ class FakeWorld:
             self.credits.append(a)
             return {"credit_id": f"cr-{len(self.credits)}"}
         if tool == "payments_replacement":
+            if self.stock_as_error and a["line_id"] in self.out_of_stock:
+                from refund_desk.world import WorldError
+                raise WorldError(tool, '{"error": "out_of_stock", "sku": "headlamp"}')  # as seen in run 3
             return {"status": "out_of_stock"} if a["line_id"] in self.out_of_stock else {"status": "shipped"}
         if tool == "teamchat_request_approval":
             self.approvals.append(a)
-            return {"approval_id": f"ap-{len(self.approvals)}"}
+            aid = f"ap-{len(self.approvals)}"
+            self.approval_status.setdefault(aid, "pending")
+            return {"approval_id": aid}
+        if tool == "teamchat_get_approval":
+            return {"approval_id": a["approval_id"], "status": self.approval_status.get(a["approval_id"], "pending")}
         if tool == "helpdesk_set_status":
             self.status[a["ticket_id"]] = a["status"]
             return {"ok": True}
@@ -91,7 +100,7 @@ class FakeServices(Services):
 def order(order_id: str, email: str, delivered: str, lines: list[dict[str, Any]], **kw: Any) -> dict[str, Any]:
     return {"order_id": order_id, "customer_email": email, "delivery_date": delivered, "lines": lines,
             "gift": kw.get("gift", False), "shipping_fee": kw.get("shipping_fee", 0),
-            "open_dispute": kw.get("open_dispute", False)}
+            "open_dispute": kw.get("open_dispute", False), "customer": kw.get("customer", "")}
 
 
 def line(line_id: str, name: str, price: float, **kw: Any) -> dict[str, Any]:

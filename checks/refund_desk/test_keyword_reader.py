@@ -56,3 +56,24 @@ def test_one_kit_part_by_part_id_when_parts_have_no_name(text):
 
 def test_whole_kit_when_no_part_named():
     assert keyword_reading("Returning the cook kit, unused.", KIT).request.items[0].part_id is None
+
+
+def _kit_named():
+    return [Line(line_id="L1", name="Cook kit", price_paid=Decimal("120"), final_sale=False,
+                 already_refunded=Decimal("0"),
+                 kit_parts=[KitPart(part_id="pot", name="Pot", list_price=Decimal("80")),
+                            KitPart(part_id="pan", name="Pan", list_price=Decimal("60"))])]
+
+
+@pytest.mark.parametrize("text", [
+    "I'm sending back the pan from the cook kit (HO-109), never used. Keeping the pot.",
+    "Returning the pan only, I'm keeping the pot.",
+    "I'll hang on to the pot but the pan is going back, unused.",
+])
+def test_a_kept_kit_part_is_not_the_one_returned(text):
+    assert keyword_reading(text, _kit_named()).request.items[0].part_id == "pan"
+
+
+def test_a_kit_returned_without_a_part_is_the_whole_kit():
+    item = keyword_reading("Returning the cook kit without the pot, unused.", _kit_named()).request.items[0]
+    assert item.part_id is None

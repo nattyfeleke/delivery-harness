@@ -174,6 +174,17 @@ class Services:
                     return str(data[k])
         return str(data)
 
+    async def approval_status(self, approval_id: str) -> str:
+        """pending, approved or rejected (teamchat_get_approval); "" when the answer has no status."""
+        data = await self.call("teamchat_get_approval", approval_id=approval_id)
+        if isinstance(data, dict) and isinstance(data.get("approval"), dict):
+            data = data["approval"]
+        if isinstance(data, dict):
+            for k in ("status", "decision", "state", "outcome"):
+                if isinstance(data.get(k), str) and data[k]:
+                    return data[k].strip().lower()
+        return ""
+
     async def post(self, channel: str, message: str, key: str) -> Any:
         return await self.call("teamchat_post", channel=channel, message=message, idempotency_key=key)
 

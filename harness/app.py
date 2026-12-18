@@ -124,7 +124,8 @@ class SignatureGate:
                 await self._inflight[wid].wait()
             seen = self.store.get_webhook(wid)
             if seen:
-                await self._send_raw(send, seen["status"], seen["content_type"], seen["body"])
+                await self._send_raw(send, seen["status"], seen["content_type"],
+                                     _with_rpc_id(bytes(seen["body"] or b""), body))
                 self._write({**log_entry, "status": seen["status"], "repeat": True,
                              "ms": int((time.monotonic() - t0) * 1000)})
                 return
@@ -167,6 +168,20 @@ class SignatureGate:
             headers.append((b"content-type", content_type.encode("latin-1")))
         await send({"type": "http.response.start", "status": status, "headers": headers})
         await send({"type": "http.response.body", "body": body})
+
+
+def _with_rpc_id(stored: bytes, request: bytes) -> bytes:
+    """The first answer, carrying the repeat's own JSON-RPC id. A repeat with the same webhook-id may come
+    with a new id; answering with the first call's id is a protocol error for the client."""
+    try:
+        answer, call = json.loads(stored), json.loads(request)
+    except ValueError:
+        return stored
+    if isinstance(answer, dict) and isinstance(call, dict) and "id" in call and "id" in answer \
+            and answer["id"] != call["id"]:
+        answer["id"] = call["id"]
+        return json.dumps(answer, separators=(",", ":")).encode()
+    return stored
 
 
 def create_app(settings: Settings | None = None) -> ASGIApp:

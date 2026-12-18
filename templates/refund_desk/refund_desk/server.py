@@ -10,6 +10,7 @@ Started by the harness with:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -40,11 +41,27 @@ def build_app() -> Starlette:
     desk = RefundDesk(services, state, mold["policies"], version, ModelClient())
     ready = {"ok": False}
 
+    poll_s = float(os.environ.get("APPROVAL_POLL_S", "20"))
+
+    async def poll_approvals_forever() -> None:
+        # Backstop for approval.decided webhooks that never arrive (a changed tunnel, a lost call).
+        while True:
+            await asyncio.sleep(poll_s)
+            try:
+                await desk.poll_approvals()
+            except Exception:
+                log.exception("approval poll failed")
+
     @asynccontextmanager
     async def lifespan(_app):
         await services.load_schemas()
         ready["ok"] = True
-        yield
+        poller = asyncio.create_task(poll_approvals_forever()) if poll_s > 0 else None
+        try:
+            yield
+        finally:
+            if poller:
+                poller.cancel()
 
     async def deliver(request: Request) -> JSONResponse:
         body = await request.json()

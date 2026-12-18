@@ -98,6 +98,15 @@ class State:
         except sqlite3.IntegrityError:
             return False
 
+    def release_event(self, event_id: str) -> None:
+        """Forget a claimed event whose handling failed, so a repeat or the approval poll can finish it."""
+        self._q("DELETE FROM events WHERE event_id = ? AND result IS NULL", (event_id,))
+
+    def awaiting_approval(self) -> list[dict[str, Any]]:
+        """Tickets still waiting for an approval decision."""
+        rows = self._q("SELECT ticket_id FROM tickets WHERE phase = 'awaiting_approval' AND approval_id IS NOT NULL")
+        return [t for t in (self.ticket(r["ticket_id"]) for r in rows) if t]
+
     def event_result(self, event_id: str, result: str) -> None:
         self._q("UPDATE events SET result = ? WHERE event_id = ?", (result, event_id))
 

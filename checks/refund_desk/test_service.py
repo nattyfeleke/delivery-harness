@@ -186,6 +186,18 @@ async def test_e4_out_of_stock_refunds_with_shipping(world, desk):
     assert round(sum(r["amount"] for r in world.refunds), 2) == 51.95
 
 
+async def test_e4_out_of_stock_reported_as_a_tool_error_still_refunds(world, desk):
+    """Run 3: the live world answered payments_replacement with an error, and the delivery failed (500)."""
+    world.orders["HT-4"] = order("HT-4", "f@x.com", "2026-12-10", [line("L1", "Headlamp", 45)], shipping_fee=6.95)
+    world.out_of_stock.add("L1")
+    world.stock_as_error = True
+    ticket(world, "T4", "Order HT-4: the headlamp arrived cracked.", "f@x.com", created="2026-12-11T09:00:00Z")
+    out = await deliver(desk, "r1", "T4", vnow="2026-12-11T09:00:00Z")
+    assert out["status"] == "handled"
+    assert round(sum(r["amount"] for r in world.refunds), 2) == 51.95
+    assert world.status["T4"] == "solved" and world.replies["T4"]
+
+
 def test_halden_order_lines_come_as_a_dict_keyed_by_line_id():
     """payments_get_order on the real world: {"order": {..., "lines": {"L1": {...}}}} in cents."""
     from refund_desk.worldapi import _unwrap, parse_order

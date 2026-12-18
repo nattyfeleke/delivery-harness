@@ -34,7 +34,14 @@ from .world import WorldClient
 log = logging.getLogger(__name__)
 
 MAX_QUESTIONS_PER_ORDER = 60
-TEMPLATE_FOR = [(("refund", "return"), "refund_desk")]
+# A template is chosen by the client it was made for. Matching on words in the request ("refund")
+# would hand the Halden refund desk to any new client that mentions refunds.
+TEMPLATE_FOR = [(("halden",), "refund_desk")]
+
+
+def template_for(client_name: str) -> str | None:
+    name = (client_name or "").lower()
+    return next((t for keys, t in TEMPLATE_FOR if any(k in name for k in keys)), None)
 
 
 def _synthetic(world_cfg: dict[str, Any]) -> bool:
@@ -273,8 +280,15 @@ class OrderRunner:
                 # The policy pages count as stated by the client: they feed the mold like answers do.
                 conv.transcript.append({"n": 0, "person_id": "policy_pages", "question": "(policy pages)",
                                         "answer": json.dumps(pages, default=str)[:12000]})
+            try:  # the services the app will use (app token): saved for building a new client's product
+                app_tools = await WorldClient(world_cfg.get("mcp_url", ""), world_cfg.get("app_token", "")).list_tools()
+                (ws / "app_tools.json").write_text(json.dumps(app_tools, indent=2, ensure_ascii=False, default=str),
+                                                   encoding="utf-8")
+            except Exception as exc:
+                log.warning("could not list app tools: %s", exc)
             people = discovery.people_from_brief(brief)
-            plan = discovery.plan_questions(people)
+            known_client = template_for(order["client_name"]) is not None
+            plan = discovery.plan_questions(people) if known_client else []  # new client: suggested questions first
             # Each person's own suggested questions are asked too: they point at what that person knows.
             asked_texts = {q.lower() for _, q, _ in plan}
             for p in people:
@@ -282,6 +296,8 @@ class OrderRunner:
                     if q.lower() not in asked_texts:
                         plan.append((p["id"], q, "suggested by the brief"))
                         asked_texts.add(q.lower())
+            if not known_client:
+                plan += [x for x in discovery.plan_general_questions(people) if x[1].lower() not in asked_texts]
             plan = plan[:MAX_QUESTIONS_PER_ORDER - 5]  # keep a few questions for the change order
             known = {p["id"] for p in people}
             for person, question, why in plan:
@@ -306,8 +322,7 @@ class OrderRunner:
 
         await self._stage(order, "discover", discover)
 
-        text = f"{order['request_text']} {json.dumps(ctx.get('brief'), default=str)}".lower()
-        template = next((t for keys, t in TEMPLATE_FOR if any(k in text for k in keys)), None)
+        template = template_for(order["client_name"])
 
         async def mold_stage() -> StageResult:
             if template is None:
