@@ -9,8 +9,8 @@ The tables between the markers are written by `scripts/make_reports.py`, not by 
 
 ## Summary
 - **Halden Trail** (Wednesday, refund desk): best run **99** (run 4).
-- **Larkspur Pantry** (Friday, box desk): best run **98** (Run F).
-  - Run F had every axis at full marks except discovery: 6 of 7 hidden requirements surfaced.
+- **Larkspur Pantry** (Friday, box desk): best run **98** (Run F, matched by Run G).
+  - Runs F and G had every axis at full marks except discovery: 6 of 7 hidden requirements surfaced.
   - Run E scored 96, with discovery 5 of 7.
 - **Runs that did not count:**
   - Larkspur Run A (49) used the read-only probe, because the box desk did not exist yet.
@@ -29,6 +29,7 @@ The tables between the markers are written by `scripts/make_reports.py`, not by 
 | Larkspur C | `01a28a1e-8e1a-75ff-bb58-0e32212d1a47` | **92** | 90 (38 of 42 case(s) correct) | 71 (5 of 7 hidden requirement(s) surfaced) | 87 (1 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
 | Larkspur E | `01a28ef4-80e9-7537-b534-4e1d2d6da9dd` | **96** | 100 (42 of 42 case(s) correct) | 71 (5 of 7 hidden requirement(s) surfaced) | 100 (2 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
 | Larkspur F | `01a28f8a-76ae-71e7-986b-54b09bb8e600` | **98** | 100 (42 of 42 case(s) correct) | 86 (6 of 7 hidden requirement(s) surfaced) | 100 (2 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
+| Larkspur G | `01a29016-ef79-7634-966d-226c54849356` | **98** | 100 (42 of 42 case(s) correct) | 86 (6 of 7 hidden requirement(s) surfaced) | 100 (2 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
 
 Cost is "not measured" in every run: no run used the model gateway Sim Hours offers, and the composite leaves cost out.
 
@@ -105,3 +106,4 @@ Each row is a stage and the harness or model it was routed to, with what the led
 | Larkspur D | — | Sim Hours 504 from the start; the harness gave up after 18 minutes | Patient discovery and `_ensure_tools` (`harness/orders.py`); outage rehearsal (`scripts/fake_larkspur.py FAKE_OUTAGE_S`) |
 | Larkspur E | 96 | All axes full except discovery 5 of 7; Tomás gave one answer to every "office" question | Questions without the word "office" for Tomás, new topics for Róisín (`box_mold.py: BOX_QUESTIONS`) |
 | Larkspur F | 98 | Discovery 6 of 7: Róisín's merge rule surfaced. Aoife gave only 3 different answers, all to questions with "refund", "credit" or "approval" | Aoife questions without those words (`box_mold.py: BOX_QUESTIONS`) |
+| Larkspur G | 98 | Discovery still 6 of 7. Aoife gave 4 different answers; the new one was her fallback, "Ask me about refunds, credits or invoices" | None: the last run used (`docs/runs/2026-12-20-larkspur-run-G.md`) |

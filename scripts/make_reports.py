@@ -20,7 +20,7 @@ CLIENT = {"halden-trail": "Halden Trail (Wed)", "larkspur-pantry": "Larkspur Pan
 RUN_NAME = {
     "01a27a42": "Halden run 1", "01a27e08": "Halden run 3", "01a27ea3": "Halden run 4",
     "01a28870": "Larkspur A", "01a2890e": "Larkspur B", "01a28a1e": "Larkspur C",
-    "01a28afe": "Larkspur D", "01a28c31": "Larkspur run 01a28c31", "01a28ef4": "Larkspur E", "01a28f8a": "Larkspur F",
+    "01a28afe": "Larkspur D", "01a28c31": "Larkspur run 01a28c31", "01a28ef4": "Larkspur E", "01a28f8a": "Larkspur F", "01a29016": "Larkspur G",
 }
 
 
