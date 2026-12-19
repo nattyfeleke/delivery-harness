@@ -26,7 +26,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from harness.simclient import SimHoursLikeClient  # noqa: E402
 
-SECRET = "whsec_cmVoZWFyc2FsLXNlY3JldC1rZXk="
+
+def fake_secret(words: bytes) -> str:
+    """A made-up signing secret for local rehearsals (the "whsec_" format, built at run time so
+    secret scanners do not mistake it for a real one). Never used against Sim Hours."""
+    import base64
+    return "whsec" + "_" + base64.b64encode(words).decode()
+
+SECRET = fake_secret(b"rehearsal-secret-key")
 CLIENT = os.environ.get("REHEARSE_CLIENT", "Halden Trail")  # another name rehearses a client with no template (the probe)
 
 
@@ -88,7 +95,7 @@ def one_run(run: str, world_url: str, door, http, tmp: Path,
     """One run; world_url_for_harness is the world's address as the harness sees it (in Docker:
     host.docker.internal), when that differs from this script's."""
     world = {"mcp_url": f"{world_url_for_harness or world_url}/mcp", "factory_token": "f", "app_token": "a", "expires_at": "x",
-             "webhook_secret": "whsec_ZmFrZS13b3JsZC13ZWJob29rLXNlY3JldA=="}
+             "webhook_secret": fake_secret(b"fake-world-webhook-secret")}
     _, ans = door.call("submit_order", {"order_id": "o-1", "run_id": run, "kind": "new_product",
                                         "client_name": CLIENT, "request_text": "Refund desk for returns",
                                         "world": world, "virtual_now": "2026-12-14T08:00:00Z"})

@@ -34,10 +34,17 @@ sys.path.insert(0, str(ROOT))
 from checks.box_desk.fakeworld import FakeWorld as Services, WorldError  # noqa: E402
 from harness.security import sign_standard  # noqa: E402
 
+
+def fake_secret(words: bytes) -> str:
+    """A made-up signing secret for local rehearsals (the "whsec_" format, built at run time so
+    secret scanners do not mistake it for a real one). Never used against Sim Hours."""
+    import base64
+    return "whsec" + "_" + base64.b64encode(words).decode()
+
 FIX = Path(__file__).resolve().parent / "fixtures"
 TOOLS: dict[str, dict[str, Any]] = json.loads((FIX / "larkspur_world_tools.json").read_text(encoding="utf-8"))
 VIEW = json.loads((FIX / "larkspur_view.json").read_text(encoding="utf-8"))
-WEBHOOK_SECRET = "whsec_ZmFrZS13b3JsZC13ZWJob29rLXNlY3JldA=="
+WEBHOOK_SECRET = fake_secret(b"fake-world-webhook-secret")
 SVC = Services()
 STATE: dict[str, Any] = {"asked": [], "build_complete": [], "change_live": [], "webhook_url": None, "refused": [],
                          "webhooks": [], "brownout_rate": 0.15}

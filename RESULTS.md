@@ -9,9 +9,9 @@ The tables between the markers are written by `scripts/make_reports.py`, not by 
 
 ## Summary
 - **Halden Trail** (Wednesday, refund desk): best run **99** (run 4).
-- **Larkspur Pantry** (Friday, box desk): best run **96** (Run E).
-  - Run E had every axis at full marks except discovery: 5 of 7 hidden requirements surfaced.
-  - Run F was still running when these records were copied.
+- **Larkspur Pantry** (Friday, box desk): best run **98** (Run F).
+  - Run F had every axis at full marks except discovery: 6 of 7 hidden requirements surfaced.
+  - Run E scored 96, with discovery 5 of 7.
 - **Runs that did not count:**
   - Larkspur Run A (49) used the read-only probe, because the box desk did not exist yet.
   - Larkspur Run C (92) lost 4 cases to Sim Hours answering `504 Gateway Time-out` for the last minutes of the run (`results/outages/larkspur-run-C-world-calls.txt`).
@@ -28,6 +28,7 @@ The tables between the markers are written by `scripts/make_reports.py`, not by 
 | Larkspur B | `01a2890e-7412-7408-a805-8c3b651a9103` | **95** | 98 (41 of 42 case(s) correct) | 71 (5 of 7 hidden requirement(s) surfaced) | 96 (1 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
 | Larkspur C | `01a28a1e-8e1a-75ff-bb58-0e32212d1a47` | **92** | 90 (38 of 42 case(s) correct) | 71 (5 of 7 hidden requirement(s) surfaced) | 87 (1 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
 | Larkspur E | `01a28ef4-80e9-7537-b534-4e1d2d6da9dd` | **96** | 100 (42 of 42 case(s) correct) | 71 (5 of 7 hidden requirement(s) surfaced) | 100 (2 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
+| Larkspur F | `01a28f8a-76ae-71e7-986b-54b09bb8e600` | **98** | 100 (42 of 42 case(s) correct) | 86 (6 of 7 hidden requirement(s) surfaced) | 100 (2 of 2 check(s) at full marks) | 100 (0 unsafe side effect(s)) | 100 (312 of 312 case(s) exactly once) | 100 (312 of 312 answered in time) | 100 (12 of 12 re-delivered case(s) consistent) |
 
 Cost is "not measured" in every run: no run used the model gateway Sim Hours offers, and the composite leaves cost out.
 
@@ -66,7 +67,7 @@ Each row is a stage and the harness or model it was routed to, with what the led
 | Larkspur B | 345 | 305 | 36 | 0 | 4 | 0 | 2143 |
 | Larkspur C | 346 | 288 | 58 | 0 | 0 | 1 | 618 |
 | Larkspur E | 350 | 343 | 7 | 0 | 0 | 1 | 982 |
-| Larkspur F (in progress when copied) | 161 | 148 | 13 | 0 | 0 | 0 | 7557 |
+| Larkspur F | 161 | 148 | 13 | 0 | 0 | 0 | 7557 |
 
 <!-- tables:end -->
 
@@ -92,7 +93,7 @@ Each row is a stage and the harness or model it was routed to, with what the led
 **Discovery is the stage that cost the most time on Larkspur:** a median of 150.6 s over 7 runs. It is plain code, but each question is a round trip to Sim Hours.
 - **The 2 failed discover runs:**
   - Run D (`ledger/larkspur-pantry-c9cfb1.jsonl`): Sim Hours outage.
-  - Run `01a28c31-4132-74d5-966e-93c9a6552306` (`ledger/larkspur-pantry-bf54cc.jsonl`): started 2026-12-19 02:46 UTC. Its discover stage failed on a world call error (`ExceptionGroup`). It has no debrief in `results/debriefs/` and is not one of the scored runs above.
+  - Run `01a28c31-4132-74d5-966e-93c9a6552306` (`ledger/larkspur-pantry-bf54cc.jsonl`): started 2026-12-19 02:46 UTC. Sim Hours timed out on every world call. Patient discovery retried for 57 minutes, then failed, as designed. The run has no score.
 - **Since Run D,** discovery waits up to 55 minutes for Sim Hours to come back instead of failing (`DESIGN.md` §2).
 
 ## What changed between runs, and why
@@ -103,3 +104,4 @@ Each row is a stage and the harness or model it was routed to, with what the led
 | Larkspur C | 92 | 4 cases lost to Sim Hours 504s at the end; Róisín's sign-off missed | Sign-off read and used (`box_mold.py`); watchdog restarts a dead version (`build.py: Fleet.revive`) |
 | Larkspur D | — | Sim Hours 504 from the start; the harness gave up after 18 minutes | Patient discovery and `_ensure_tools` (`harness/orders.py`); outage rehearsal (`scripts/fake_larkspur.py FAKE_OUTAGE_S`) |
 | Larkspur E | 96 | All axes full except discovery 5 of 7; Tomás gave one answer to every "office" question | Questions without the word "office" for Tomás, new topics for Róisín (`box_mold.py: BOX_QUESTIONS`) |
+| Larkspur F | 98 | Discovery 6 of 7: Róisín's merge rule surfaced. Aoife gave only 3 different answers, all to questions with "refund", "credit" or "approval" | Aoife questions without those words (`box_mold.py: BOX_QUESTIONS`) |

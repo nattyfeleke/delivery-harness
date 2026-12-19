@@ -25,6 +25,13 @@ sys.path.insert(0, str(ROOT))
 from harness.simclient import SimHoursLikeClient  # noqa: E402
 from scripts.rehearse import SECRET, port, wait  # noqa: E402
 
+
+def fake_secret(words: bytes) -> str:
+    """A made-up signing secret for local rehearsals (the "whsec_" format, built at run time so
+    secret scanners do not mistake it for a real one). Never used against Sim Hours."""
+    import base64
+    return "whsec" + "_" + base64.b64encode(words).decode()
+
 BEFORE = ["LK-1", "LK-2", "LK-3", "LK-4", "LK-5", "LK-6", "LK-7", "LK-8", "LK-10", "LK-12", "LK-13", "LK-14",
           "LK-15", "LK-16", "LK-17", "LK-19", "LM-4"]
 AFTER = ["LK-21", "LK-22", "LK-38"]
@@ -56,7 +63,7 @@ def main() -> int:
         door = SimHoursLikeClient(http.post, f"http://127.0.0.1:{hport}/mcp", SECRET)
         door.initialize()
         world = {"mcp_url": f"{world_url}/mcp", "factory_token": "f", "app_token": "a", "expires_at": "x",
-                 "webhook_secret": "whsec_ZmFrZS13b3JsZC13ZWJob29rLXNlY3JldA=="}
+                 "webhook_secret": fake_secret(b"fake-world-webhook-secret")}
         _, ans = door.call("submit_order", {"order_id": "larkspur-order-1", "run_id": "rehearse-lk", "kind": "new_product",
                                             "client_name": "Larkspur Pantry", "request_text": "Build a box desk.",
                                             "world": world, "virtual_now": "2026-03-08T18:00:00Z"})

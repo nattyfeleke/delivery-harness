@@ -52,6 +52,14 @@ BOX_QUESTIONS: list[tuple[tuple[str, ...], list[tuple[str, str]]]] = [
         ("What should we do when the payments system is down or a refund fails?", "payment failures"),
         ("Does store credit expire, and how is it used on the next box?", "credit use"),
         ("If you reject a refund, what should we tell the customer?", "rejected refunds"),
+        # Run F: Aoife gave only 3 different answers and never her fallback; every question to her said
+        # "refund", "credit" or "approval". These avoid those words (as Tomás's did without "office").
+        ("What does the accounts team check every week?", "weekly checks"),
+        ("What should we do when a customer says they were charged twice?", "double charges"),
+        ("What happens to the money when a customer cancels before the box is packed?", "cancel money"),
+        ("Which payments should never be made without you seeing them first?", "payments she sees"),
+        ("How do you want the money side of a complaint written in the reply?", "money in replies"),
+        ("Is there anything about vouchers, discounts or promotions we should know?", "vouchers"),
     ]),
     (("account-manager", "office"), [
         ("How are problems with office customers' orders handled differently from households?", "office customers"),

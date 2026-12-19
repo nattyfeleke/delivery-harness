@@ -25,5 +25,5 @@ Times are UTC. A release goes out only after the held-out gate passes (`evaluate
 | 2026-12-18 17:30:55 | Larkspur C | `larkspur-pantry-b1b4f7` | 1.1.0 | change | `567ff33` | #2 | passed (2 runs: 26 passed, 26 passed) | [mold](molds/larkspur-pantry-b1b4f7/1.1.0.json) |
 | 2026-12-19 15:41:26 | Larkspur E | `larkspur-pantry-a8eb0a` | 1.0.0 | new_product | `92c2d5a` | #1 | passed (2 runs: 26 passed, 26 passed) | [mold](molds/larkspur-pantry-a8eb0a/1.0.0.json) |
 | 2026-12-19 15:58:52 | Larkspur E | `larkspur-pantry-a8eb0a` | 1.1.0 | change | `e9b2acf` | #2 | passed (2 runs: 26 passed, 26 passed) | [mold](molds/larkspur-pantry-a8eb0a/1.1.0.json) |
-| 2026-12-19 18:25:49 | Larkspur F (in progress when copied) | `larkspur-pantry-a33a00` | 1.0.0 | new_product | `6fc7349` | #1 | passed (2 runs: 26 passed, 26 passed) | [mold](molds/larkspur-pantry-a33a00/1.0.0.json) |
+| 2026-12-19 18:25:49 | Larkspur F | `larkspur-pantry-a33a00` | 1.0.0 | new_product | `6fc7349` | #1 | passed (2 runs: 26 passed, 26 passed) | [mold](molds/larkspur-pantry-a33a00/1.0.0.json) |
 

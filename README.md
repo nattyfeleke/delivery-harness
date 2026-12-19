@@ -5,7 +5,7 @@ door (`describe`, `submit_order`, `order_status`, `deliver`) over MCP, checks th
 comes from Sim Hours, runs each order through a stage loop, and passes live traffic to the
 product's live version.
 
-Results: Halden Trail best run **99**, Larkspur Pantry best run **96**. The figures and their files are in `RESULTS.md`.
+Results: Halden Trail best run **99**, Larkspur Pantry best run **98**. The figures and their files are in `RESULTS.md`.
 
 | Document | What it holds |
 |---|---|

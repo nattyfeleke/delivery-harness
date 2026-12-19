@@ -6,7 +6,7 @@ Each claim names the files that back it. Gaps and limits are listed after the cl
 
 | # | Claim | Evidence |
 |---|---|---|
-| 1 | Larkspur Pantry's best run scored **96**: 42 of 42 cases correct, 2 of 2 change checks, 0 unsafe side effects, 312 of 312 exactly once and answered in time, 12 of 12 re-deliveries consistent, discovery 5 of 7 | `results/debriefs/01a28ef4-80e9-7537-b534-4e1d2d6da9dd.json`; `deliveries/01a28ef4-80e9-7537-b534-4e1d2d6da9dd.jsonl` |
+| 1 | Larkspur Pantry's best run (Run F) scored **98**: 42 of 42 cases correct, 2 of 2 change checks, 0 unsafe side effects, 312 of 312 exactly once and answered in time, 12 of 12 re-deliveries consistent, discovery 6 of 7 | `results/debriefs/01a28f8a-76ae-71e7-986b-54b09bb8e600.json`; `deliveries/01a28f8a-76ae-71e7-986b-54b09bb8e600.jsonl` |
 | 2 | Halden Trail's best run scored **99** (41 of 41 cases, discovery 16 of 17) | `results/debriefs/01a27ea3-e611-71c1-bc91-8b3c16110e32.json` |
 | 3 | Every question asked and every answer is recorded, per order and run | `conversations/*~<run>.jsonl` |
 | 4 | Each mold value records where it came from: a person's answer (person, question, quote) or a default with its reason | `molds/<product_id>/<version>.json` (`provenance`); `harness/box_mold.py` |
@@ -35,8 +35,10 @@ Each claim names the files that back it. Gaps and limits are listed after the cl
    - Halden run 1's debrief is not saved (Sim Hours timed out when it was fetched).
    - Larkspur Run D has no debrief file. Its score is not claimed, and its harness log excerpt is in `results/outages/`.
 6. **Most conversation records had no run id.** Before 2026-12-19 the server wrote no run id in conversation records. Order ids repeat across runs, so `scripts/collect_records.py` assigns each record to the run whose order of that id came last before it (orders give each order's time and run). Since then the harness writes `run_id` and `product_id` in each record (`harness/orders.py: Conversation`).
-7. **Discovery on Larkspur is 5 of 7.** Two hidden requirements were never surfaced in any run. The mold uses defaults, each marked as a default with its reason, where nobody stated a rule.
+7. **Discovery on Larkspur is at most 6 of 7** (Run F). One hidden requirement was never surfaced in any run. The mold uses defaults, each marked as a default with its reason, where nobody stated a rule.
 8. **Larkspur Run A was the read-only probe.** It moved nothing and scored 49.
-9. **An unscored run.** Run `01a28c31…` (2026-12-19 02:46 UTC) failed in discover (`ledger/larkspur-pantry-bf54cc.jsonl`) and has no debrief here.
-10. **Larkspur Run F was still running** when the records were copied. Its files are partial, and its score is not claimed here.
+9. **An unscored run.** Run `01a28c31…` (2026-12-19 02:46 UTC) has no score.
+   - Sim Hours timed out on every world call. Patient discovery retried for 57 minutes (3,430 s), then failed the stage, as designed (`ledger/larkspur-pantry-bf54cc.jsonl`, `trace`).
+   - The run expired with no score and has no debrief here.
+10. **Larkspur Run F's records were copied while it was still running.** `deliveries/01a28f8a-….jsonl` may hold fewer deliveries than the run served; the score (98) is from its debrief.
 11. **Authorship.** The code was written with Claude Code (an AI coding assistant), directed, run and checked by the author. The author ran every Sim Hours run and every deploy.
