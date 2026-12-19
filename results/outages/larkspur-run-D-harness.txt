@@ -1,0 +1,30 @@
+# Larkspur Run D (01a28afe): harness log lines, 21:10 to 21:32 UTC. Source: docker compose logs harness.
+2026-12-18 21:13:08,622 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:13:18,390 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:13:18,393 WARNING harness.orders: could not list world tools: unhandled errors in a TaskGroup (1 sub-exception)
+2026-12-18 21:15:18,460 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:15:28,534 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:15:28,560 WARNING harness.world: world world_brief attempt 1 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:17:29,325 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:17:39,342 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:17:39,348 WARNING harness.world: world world_brief attempt 2 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:19:40,545 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:19:50,529 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:19:50,532 WARNING harness.world: world world_brief attempt 3 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:21:52,668 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:22:02,699 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:22:02,706 WARNING harness.world: world world_brief attempt 4 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:24:07,031 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:24:17,029 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:24:17,037 WARNING harness.world: world world_brief attempt 5 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:26:25,372 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:26:35,394 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:26:35,397 WARNING harness.world: world world_brief attempt 6 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:28:43,637 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:28:53,639 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:28:53,644 WARNING harness.world: world world_brief attempt 7 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:31:01,846 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:31:11,805 INFO httpx2: HTTP Request: POST https://simhours.10academy.org/api/mcp "HTTP/1.1 504 Gateway Time-out"
+2026-12-18 21:31:11,808 WARNING harness.world: world world_brief attempt 8 failed (unhandled errors in a TaskGroup (1 sub-exception)); retrying
+2026-12-18 21:31:20,151 ERROR harness.orders: order larkspur-order-1 failed
+RuntimeError: stage discover failed: WorldError: world_brief: gave up after 8 attempts: unhandled errors in a TaskGroup (1 sub-exception)
