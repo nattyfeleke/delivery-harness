@@ -1,0 +1,20 @@
+commit d07bfc2d754deae5ca7aeb356c5dbf65493887df
+Author: delivery-harness[bot] <delivery-harness-bot@users.noreply.github.com>
+Date:   2026-12-16T08:54:26Z
+
+Build the refund desk from the mold (v1.0.0)
+
+Issue: #1
+Run: 01a27e08-8af4-712d-8bf5-234f2e68ae1c
+Order: halden-order-1
+
+commit 2e494b87837f6bc20d2c21acc9224a9c7d2e0005
+Author: delivery-harness[bot] <delivery-harness-bot@users.noreply.github.com>
+Date:   2026-12-16T08:58:49Z
+
+Apply change order (v1.1.0)
+
+Issue: #2
+Run: 01a27e08-8af4-712d-8bf5-234f2e68ae1c
+Order: halden-change-1
+

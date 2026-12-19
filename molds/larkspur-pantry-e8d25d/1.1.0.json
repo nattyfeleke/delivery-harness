@@ -1,0 +1,25 @@
+{
+  "product_id": "larkspur-pantry-e8d25d",
+  "client_name": "Larkspur Pantry",
+  "template": "probe",
+  "version": "1.1.0",
+  "request_text": "Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing or spoiled items. Build a box desk that handles these tickets end to end in our systems and keeps the kitchen and accounts right. Talk to the team.",
+  "order_id": "larkspur-order-1",
+  "run_id": "01a28870-4525-7557-93a6-13a6afd78e14",
+  "policies": [],
+  "provenance": [],
+  "decisions": [
+    {
+      "decision": "release the read-only probe",
+      "default": true,
+      "reason": "no product template fits this client yet; the probe answers deferred, moves no money and logs what the world sends"
+    }
+  ],
+  "changes": [
+    {
+      "order_id": "larkspur-change-1",
+      "virtual_now": "2026-03-10T13:00:00Z",
+      "request_text": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited. Thursday's packing cutoff moves to Tuesday 12:00."
+    }
+  ]
+}

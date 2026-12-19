@@ -125,8 +125,12 @@ class StageResult:
 class Conversation:
     """world_ask with every question and answer recorded, and the 60-question cap enforced."""
 
-    def __init__(self, order_id: str, world: WorldClient, records: Records):
+    def __init__(self, order_id: str, world: WorldClient, records: Records, run_id: str = "",
+                 product_id: str = ""):
         self.order_id = order_id
+        # Order ids repeat across runs (every Larkspur run sends "larkspur-order-1"): each record
+        # names its run and product so one run's questions can be told from another's.
+        self.tag = {"run_id": run_id, "product_id": product_id}
         self.world = world
         self.records = records
         self.asked = 0
@@ -161,7 +165,7 @@ class Conversation:
         await self._ensure_tools()
         tool = self._pick("world_brief", "view", "brief")
         data = await self.world.call(tool, {})
-        self.records.conversation(self.order_id, {"type": "brief", "tool": tool, "brief": data})
+        self.records.conversation(self.order_id, {**self.tag, "type": "brief", "tool": tool, "brief": data})
         return data
 
     async def read_policy_pages(self) -> dict[str, Any]:
@@ -188,7 +192,7 @@ class Conversation:
             except Exception as exc:
                 pages[f"policy_read:{ident}"] = {"error": str(exc)[:300]}
         if pages:
-            self.records.conversation(self.order_id, {"type": "policy_pages", "pages": pages})
+            self.records.conversation(self.order_id, {**self.tag, "type": "policy_pages", "pages": pages})
         return pages
 
     async def ask(self, person_id: str, question: str, why: str = "") -> str:
@@ -205,7 +209,7 @@ class Conversation:
         answer = (data.get("answer") or data.get("reply") or data.get("text")) if isinstance(data, dict) else str(data)
         entry = {"type": "question", "n": n, "person_id": person_id, "question": question, "why": why,
                  "answer": answer, "latency_ms": int((time.monotonic() - started) * 1000)}
-        self.records.conversation(self.order_id, {**entry, "raw": data})
+        self.records.conversation(self.order_id, {**self.tag, **entry, "raw": data})
         self.transcript.append(entry)
         return answer or ""
 
@@ -288,7 +292,7 @@ class OrderRunner:
             # Check contract sends a synthetic world: do no background work against it.
             self.store.set_order_state(oid, "queued", None, "synthetic world (contract check): no build started")
             return
-        conv = Conversation(oid, world, self.records)
+        conv = Conversation(oid, world, self.records, order.get("run_id") or "", pid)
         model = self._model(order)
         ctx: dict[str, Any] = {}
 
