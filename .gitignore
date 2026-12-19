@@ -12,3 +12,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.egg-info/
+
+# the server's Docker volume (records and state of live runs; copied into the record folders by hand)
+data/

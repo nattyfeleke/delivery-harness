@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import build, discovery
+from . import box_mold, build, discovery
 from .config import product_repo_url, public_base_url
 from .models import ModelClient, Provider, providers_from_env
 from .records import Records, now_iso
@@ -34,9 +34,13 @@ from .world import WorldClient
 log = logging.getLogger(__name__)
 
 MAX_QUESTIONS_PER_ORDER = 60
+# Larkspur Run D: Sim Hours' world API answered 504 for every call from the start of the order, the
+# discover stage gave up after ~18 minutes and the run was abandoned when its 2-hour token expired.
+# Discovery now keeps trying until this long after the order arrived (leaving time to build and serve).
+PATIENCE_S = 55 * 60
 # A template is chosen by the client it was made for. Matching on words in the request ("refund")
 # would hand the Halden refund desk to any new client that mentions refunds.
-TEMPLATE_FOR = [(("halden",), "refund_desk")]
+TEMPLATE_FOR = [(("halden",), "refund_desk"), (("larkspur",), "box_desk")]
 
 
 # A client with no product yet gets the read-only probe: it answers every delivery `deferred`, moves
@@ -54,6 +58,19 @@ def _synthetic(world_cfg: dict[str, Any]) -> bool:
     rehearsal (scripts/rehearse.py) use its http stand-in world."""
     url = str(world_cfg.get("mcp_url", ""))
     return not url.startswith("https://") and not os.environ.get("HARNESS_ALLOW_HTTP_WORLD")
+
+
+def _plan_from(table: list, people: list[dict[str, Any]]) -> list[tuple[str, str, str]]:
+    """(person, question, why) from a template's question table, matched on each person's role."""
+    plan = []
+    for person in people:
+        # The role first ("account-manager"), then the display name ("Tomás · Office accounts").
+        texts = [str(person.get("role", "")).lower(),
+                 f"{person.get('name', '')} {person.get('ask_about', '')}".lower()]
+        match = next((qs for text in texts for keys, qs in table if any(k in text for k in keys)), None)
+        if match:
+            plan += [(person["id"], q, why) for q, why in match]
+    return plan
 
 
 def product_id_for(client_name: str, order_id: str, run_id: str = "") -> str:
@@ -122,6 +139,13 @@ class Conversation:
         self.tools = {t["name"]: (t.get("input_schema") or {}) for t in listed}
         return listed
 
+    async def _ensure_tools(self) -> None:
+        """Run D: listing the tools failed during an outage, and every later call then used a guessed
+        tool name ("world_brief") that the world refused forever. No list yet: fetch it first (raises
+        while the world is unreachable, so the caller's retry tries again)."""
+        if not self.tools:
+            await self.load_tools()
+
     def _pick(self, *names: str) -> str:
         """The first of `names` the world offers (the brief and the scenario page use different names)."""
         for n in names:
@@ -134,6 +158,7 @@ class Conversation:
         return next((n for n in names if n in props), names[0])
 
     async def brief(self) -> Any:
+        await self._ensure_tools()
         tool = self._pick("world_brief", "view", "brief")
         data = await self.world.call(tool, {})
         self.records.conversation(self.order_id, {"type": "brief", "tool": tool, "brief": data})
@@ -142,12 +167,10 @@ class Conversation:
     async def read_policy_pages(self) -> dict[str, Any]:
         """The client's own policy pages: policy_list, then policy_read for each page."""
         pages: dict[str, Any] = {}
+        await self._ensure_tools()
         if "policy_list" not in self.tools:
             return pages
-        try:
-            listed = await self.world.call("policy_list", {})
-        except Exception as exc:
-            return {"policy_list": {"error": str(exc)[:300]}}
+        listed = await self.world.call("policy_list", {})  # raises while unreachable: the caller retries
         pages["policy_list"] = listed
         items = listed if isinstance(listed, list) else next(
             (v for v in (listed or {}).values() if isinstance(v, list)), []) if isinstance(listed, dict) else []
@@ -171,6 +194,7 @@ class Conversation:
     async def ask(self, person_id: str, question: str, why: str = "") -> str:
         if self.asked >= MAX_QUESTIONS_PER_ORDER:
             raise RuntimeError("question cap reached")
+        await self._ensure_tools()
         n = self.asked + 1
         started = time.monotonic()
         tool = self._pick("world_ask", "ask_person", "ask")
@@ -193,6 +217,8 @@ class OrderRunner:
         self.var_dir = var_dir
         self.traffic = traffic
         self.fleet = build.Fleet(var_dir)
+        if traffic is not None:
+            traffic.revive = self.fleet.revive  # a version whose process died is restarted
         self._tasks: set[asyncio.Task] = set()
         self._product_locks: dict[str, asyncio.Lock] = {}
 
@@ -267,6 +293,28 @@ class OrderRunner:
         ctx: dict[str, Any] = {}
 
         self.store.set_order_state(oid, "discovering", "discover", "reading the brief and asking the client's people")
+        deadline = time.monotonic() + PATIENCE_S
+
+        async def patient(what: str, fn: Callable[[], Awaitable[Any]]) -> Any:
+            """fn(), tried again while Sim Hours is unreachable, until the patience deadline."""
+            wait_s = 15.0
+            while True:
+                try:
+                    return await fn()
+                except Exception as exc:
+                    left = deadline - time.monotonic()
+                    if left <= 0 or "question cap" in str(exc):
+                        raise
+                    log.warning("%s failed (%s); Sim Hours may be down, trying again in %.0fs", what, exc, wait_s)
+                    self.store.set_order_state(oid, "discovering", "discover",
+                                               f"waiting for Sim Hours: {what} failed, trying again")
+                    await asyncio.sleep(min(wait_s, left))
+                    wait_s = min(wait_s * 2, 120.0)
+
+        async def ask(person: str, question: str, why: str) -> None:
+            if any(e.get("person_id") == person and e.get("question") == question for e in conv.transcript):
+                return  # already answered before a retry
+            await patient(f"question to {person}", lambda: conv.ask(person, question, why))
 
         async def discover() -> StageResult:
             try:
@@ -275,10 +323,10 @@ class OrderRunner:
                                                      encoding="utf-8")
             except Exception as exc:
                 log.warning("could not list world tools: %s", exc)
-            brief = await conv.brief()
+            brief = await patient("reading the brief", conv.brief)
             (ws / "brief.json").write_text(json.dumps(brief, indent=2, ensure_ascii=False, default=str),
                                            encoding="utf-8")
-            pages = await conv.read_policy_pages()
+            pages = await patient("reading the policy pages", conv.read_policy_pages)
             if pages:
                 (ws / "policy_pages.json").write_text(json.dumps(pages, indent=2, ensure_ascii=False, default=str),
                                                       encoding="utf-8")
@@ -292,8 +340,12 @@ class OrderRunner:
             except Exception as exc:
                 log.warning("could not list app tools: %s", exc)
             people = discovery.people_from_brief(brief)
-            known_client = template_for(order["client_name"]) is not None
-            plan = discovery.plan_questions(people) if known_client else []  # new client: suggested questions first
+            client_template = template_for(order["client_name"])
+            known_client = client_template is not None
+            if client_template == "box_desk":
+                plan = _plan_from(box_mold.BOX_QUESTIONS, people)
+            else:
+                plan = discovery.plan_questions(people) if known_client else []  # new client: suggested questions first
             # Each person's own suggested questions are asked too: they point at what that person knows.
             asked_texts = {q.lower() for _, q, _ in plan}
             for p in people:
@@ -309,7 +361,7 @@ class OrderRunner:
                 if known and person not in known:
                     continue
                 try:
-                    await conv.ask(person, question, why)
+                    await ask(person, question, why)
                 except Exception as exc:  # one unanswered question must not stop the build
                     log.warning("question to %s failed: %s", person, exc)
             # Numbered rules nobody has stated yet: ask for each one by number.
@@ -318,7 +370,7 @@ class OrderRunner:
             for person, question, why in discovery.follow_up_rules(texts, people,
                                                                   limit=MAX_QUESTIONS_PER_ORDER - 5 - conv.asked):
                 try:
-                    await conv.ask(person, question, why)
+                    await ask(person, question, why)
                 except Exception as exc:
                     log.warning("follow-up to %s failed: %s", person, exc)
             ctx["brief"] = brief
@@ -330,6 +382,30 @@ class OrderRunner:
         template = template_for(order["client_name"]) or PROBE
 
         async def mold_stage() -> StageResult:
+            if template == "box_desk":
+                values, provenance, notes = box_mold.box_policy(conv.transcript)
+                mold = {"product_id": pid, "client_name": order["client_name"], "template": template,
+                        "version": "1.0.0", "request_text": order["request_text"], "order_id": oid,
+                        "run_id": order["run_id"], "policies": [{"version": "1", "effective_from": None, **values}],
+                        "provenance": provenance,
+                        "decisions": [
+                            {"decision": "amounts come from the order lines and payments, never from the customer's "
+                                         "text; decisions are plain code (policy.py)",
+                             "reason": "the same facts must give the same decision; customer text is data"},
+                            {"decision": "a ticket's time is the delivery's virtual_now (tickets carry no creation "
+                                         "time); a change applies to tickets from its virtual_now",
+                             "reason": "default: the change order says 'from now'", "default": True},
+                            {"decision": "subscription requests (skip, pause, address, swap) are recorded, not acted on",
+                             "reason": "default: they carry no subscription id and those tools need review",
+                             "default": True},
+                        ],
+                        "notes_from_people": notes}
+                ctx["mold"] = mold
+                (ws / "mold.json").write_text(json.dumps(mold, indent=2, ensure_ascii=False), encoding="utf-8")
+                n_default = sum(1 for x in provenance if x["source"] == "default")
+                return StageResult(harness="plain-code mold reader",
+                                   note=f"mold 1.0.0 for box_desk; {len(provenance) - n_default} values from answers, "
+                                        f"{n_default} defaults marked")
             if template == PROBE:
                 mold = {"product_id": pid, "client_name": order["client_name"], "template": PROBE,
                         "version": "1.0.0", "request_text": order["request_text"], "order_id": oid,
@@ -372,6 +448,7 @@ class OrderRunner:
         await self._stage(order, "mold", mold_stage)
         await self._build_and_release(order, ctx["mold"], template, "1.0.0", world_cfg, world, ws,
                                       issue_title="Build the read-only probe" if template == PROBE
+                                      else "Build the box desk from the mold" if template == "box_desk"
                                       else "Build the refund desk from the mold",
                                       issue_body=order["request_text"] or "", change=False)
 
@@ -400,6 +477,25 @@ class OrderRunner:
         ctx: dict[str, Any] = {}
 
         async def mold_stage() -> StageResult:
+            if old.get("template") == "box_desk":
+                changes, unhandled = box_mold.box_change(order["request_text"] or "")
+                if not changes:
+                    raise RuntimeError(f"could not read the change request: {unhandled}")
+                major, minor, _ = (int(x) for x in old["version"].split("."))
+                version = f"{major}.{minor + 1}.0"
+                prev = old["policies"][-1]
+                policy_values = {k: v for k, v in changes.items() if k != "cutoff_change"}
+                new_policy = {**{k: v for k, v in prev.items() if k != "effective_from"}, **policy_values,
+                              "version": str(len(old["policies"]) + 1), "effective_from": order["virtual_now"]}
+                ctx["mold"] = {**old, "version": version, "policies": [*old["policies"], new_policy],
+                               "changes": [*old.get("changes", []), {
+                                   "order_id": oid, "virtual_now": order["virtual_now"],
+                                   "request_text": order["request_text"], "values": changes, "unhandled": unhandled,
+                                   "read_by": "plain-code change reader (box_mold.box_change)"}]}
+                ctx["version"] = version
+                return StageResult(harness="plain-code change reader",
+                                   note=f"mold {version}: {json.dumps(changes)}" + (f"; not understood: {unhandled}"
+                                                                                    if unhandled else ""))
             if old.get("template") == PROBE:  # record the change; the probe itself does not change
                 major, minor, _ = (int(x) for x in old["version"].split("."))
                 version = f"{major}.{minor + 1}.0"
@@ -431,10 +527,16 @@ class OrderRunner:
                                note=f"mold {version}: {json.dumps(changes)}" + (f"; {problems}" if problems else ""))
 
         self.store.set_order_state(oid, "building", "mold", "reading the change")
-        await self._stage(order, "mold", mold_stage)
-        await self._build_and_release(order, ctx["mold"], old["template"], ctx["version"], world_cfg, world, ws,
-                                      issue_title="Apply change order", issue_body=order["request_text"] or "",
-                                      change=True)
+        if self.traffic is not None:
+            self.traffic.begin_change(pid)  # hold this product's deliveries until the new version is live
+        try:
+            await self._stage(order, "mold", mold_stage)
+            await self._build_and_release(order, ctx["mold"], old["template"], ctx["version"], world_cfg, world, ws,
+                                          issue_title="Apply change order", issue_body=order["request_text"] or "",
+                                          change=True)
+        finally:
+            if self.traffic is not None:
+                self.traffic.end_change(pid)
 
     def _first_order(self, product_id: str) -> dict[str, Any] | None:
         rows = self.store._q("SELECT order_id FROM orders WHERE product_id = ? AND kind = 'new_product' "
@@ -487,6 +589,8 @@ class OrderRunner:
         self.store.set_order_state(oid, "deploying", "deploy", f"starting v{version} beside the live version"
                                    if change else f"starting v{version}")
         await self._stage(order, "deploy", deploy)
+        if change and self.traffic is not None:
+            self.traffic.end_change(pid)  # the new version is live: held deliveries go to it now
 
         base = public_base_url()
         release: dict[str, Any] = {"product_id": pid, "version": version, "commit_sha": built.commit,

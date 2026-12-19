@@ -18,7 +18,10 @@ from mcp.shared._httpx_utils import create_mcp_http_client
 
 log = logging.getLogger(__name__)
 
-_TRANSIENT_MARKERS = ("503", "502", "504", "service unavailable", "service_unavailable", "unavailable", "temporarily unavailable", "timeout", "try again")
+_TRANSIENT_MARKERS = ("503", "502", "504", "service unavailable", "service_unavailable", "unavailable", "temporarily unavailable", "timeout", "try again",
+                      # Larkspur Run B: Sim Hours' gateway answered 502 while the MCP session opened; the client
+                      # reports that as "Server returned an error response" inside an ExceptionGroup.
+                      "bad gateway", "server returned an error response", "gateway")
 # Errors that will not change on a retry. Any other tool error is retried a few times: every call
 # that changes something carries an idempotency key, so a retry cannot repeat a side effect.
 _PERMANENT_MARKERS = ("not found", "unknown", "invalid", "exceed", "refuse", "denied", "forbidden", "unauthori",
@@ -65,7 +68,7 @@ def _unwrap(tool: str, data: Any) -> Any:
 
 
 class WorldClient:
-    def __init__(self, mcp_url: str, token: str, *, max_attempts: int = 6):
+    def __init__(self, mcp_url: str, token: str, *, max_attempts: int = 8):  # ~30 s of retries
         self.mcp_url = mcp_url
         self.token = token
         self.max_attempts = max_attempts
@@ -84,7 +87,9 @@ class WorldClient:
                 last = exc
             except Exception as exc:  # network errors, 5xx from the transport
                 last = exc
-                if not _looks_transient(str(exc)) and not _is_network_error(exc):
+                # The MCP client wraps transport errors in an ExceptionGroup ("unhandled errors in a
+                # TaskGroup"): judge by what is inside, or a payments brownout is never retried.
+                if not _looks_transient(_describe(exc)) and not _is_network_error(exc):
                     raise
             log.warning("world %s attempt %d failed (%s); retrying", tool, attempt, last)
             await asyncio.sleep(delay + random.random() * 0.25)
@@ -114,6 +119,26 @@ def _looks_transient(text: str) -> bool:
     return any(m in low for m in _TRANSIENT_MARKERS)
 
 
-def _is_network_error(exc: Exception) -> bool:
-    name = type(exc).__name__.lower()
-    return any(k in name for k in ("connect", "timeout", "network", "remoteprotocol", "readerror"))
+def _leaves(exc: BaseException) -> list[BaseException]:
+    if isinstance(exc, BaseExceptionGroup):
+        return [leaf for e in exc.exceptions for leaf in _leaves(e)]
+    return [exc]
+
+
+def _describe(exc: BaseException) -> str:
+    """The error and every error inside it, with type names and HTTP status codes."""
+    parts = []
+    for e in _leaves(exc):
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        parts.append(f"{type(e).__name__}{f' {status}' if status else ''}: {e}")
+    return " | ".join(parts)
+
+
+def _is_network_error(exc: BaseException) -> bool:
+    for e in _leaves(exc):
+        name = type(e).__name__.lower()
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        if (status and int(status) >= 500) or any(
+                k in name for k in ("connect", "timeout", "network", "remoteprotocol", "readerror", "closedresource")):
+            return True
+    return False

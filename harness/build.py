@@ -17,6 +17,7 @@ import os
 import shutil
 import socket
 import subprocess
+import tempfile
 import sys
 import time
 from dataclasses import dataclass
@@ -89,24 +90,26 @@ def implement(workspace: Path, template: str, mold: dict[str, Any], version: str
 
 
 def evaluate(built: Built, template: str, runs: int = 2) -> dict[str, Any]:
-    """The gate. Runs the held-out checks `runs` times (money-moving checks more than once)."""
-    results = []
+    """The gate. Runs the held-out checks `runs` times (money-moving checks more than once). The runs go
+    side by side, each in its own process and temporary folders, so a change order goes live sooner
+    (Larkspur Run B: the change was live 58 virtual minutes after its order)."""
     env = {**os.environ, "MOLD_PATH": str(built.mold_path),
            "PYTHONPATH": os.pathsep.join([str(built.repo), str(ROOT)])}
     for key in ("GEMINI_API_KEY", "MISTRAL_API_KEY", "SIMHOURS_MODEL_API_KEY", "GATEWAY_API_KEY"):
         env.pop(key, None)  # the checks run without a model: rules are code, the reader falls back
-    for i in range(runs):
-        t0 = time.monotonic()
-        proc = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(CHECKS / template)],
-            cwd=ROOT, env=env, capture_output=True, text=True,
-        )
-        tail = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else proc.stderr[-300:]
+    t0 = time.monotonic()
+    base = Path(tempfile.mkdtemp(prefix="gate-"))
+    procs = [subprocess.Popen(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--basetemp={base / f'run{i + 1}'}",
+         str(CHECKS / template)],
+        cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for i in range(runs)]
+    results = []
+    for i, proc in enumerate(procs):
+        out, err = proc.communicate()
+        tail = out.strip().splitlines()[-1] if out.strip() else err[-300:]
         results.append({"run": i + 1, "passed": proc.returncode == 0, "summary": tail,
                         "seconds": round(time.monotonic() - t0, 2),
-                        "failures": [ln for ln in proc.stdout.splitlines() if ln.startswith("FAILED")][:20]})
-        if proc.returncode != 0:
-            break
+                        "failures": [ln for ln in out.splitlines() if ln.startswith("FAILED")][:20]})
     return {"passed": all(r["passed"] for r in results) and len(results) == runs, "runs": results}
 
 
@@ -122,9 +125,12 @@ class Fleet:
     def __init__(self, var_dir: Path):
         self.var_dir = var_dir
         self.procs: dict[tuple[str, str], subprocess.Popen] = {}
+        self.started: dict[tuple[str, str], tuple] = {}  # how each version was started, to restart it
+        self._reviving: dict[tuple[str, str], asyncio.Lock] = {}
 
     async def start(self, product_id: str, built: Built, template: str, world: dict[str, Any],
-                    gateway_env: dict[str, str], workspace: Path) -> str:
+                    gateway_env: dict[str, str], workspace: Path, *, fresh: bool = True) -> str:
+        self.started[(product_id, built.version)] = (built, template, world, gateway_env, workspace)
         port = free_port()
         logs = workspace / "logs"
         logs.mkdir(exist_ok=True)
@@ -137,10 +143,11 @@ class Fleet:
             env.pop(k, None)  # the product never holds the harness's signing secret
         # Run from a frozen copy of this version so the repo can move on to the next version.
         frozen = workspace / "versions" / built.version
-        if frozen.exists():
-            shutil.rmtree(frozen)
-        shutil.copytree(built.repo / template, frozen / template)
-        shutil.copy2(built.mold_path, frozen / "mold.json")
+        if fresh or not (frozen / template).exists():
+            if frozen.exists():
+                shutil.rmtree(frozen)
+            shutil.copytree(built.repo / template, frozen / template)
+            shutil.copy2(built.mold_path, frozen / "mold.json")
         env["MOLD_PATH"] = str(frozen / "mold.json")
         env["PYTHONPATH"] = str(frozen)
         out = open(logs / f"{built.version}.log", "a", encoding="utf-8")
@@ -162,12 +169,27 @@ class Fleet:
         proc.terminate()
         raise RuntimeError(f"version {built.version} did not become healthy")
 
+    async def revive(self, product_id: str, version: str) -> str | None:
+        """Restart a version whose process has exited (same frozen code, same data); its new base URL,
+        or None if it is still running or was never started here."""
+        key = (product_id, version)
+        lock = self._reviving.setdefault(key, asyncio.Lock())
+        async with lock:
+            proc = self.procs.get(key)
+            if key not in self.started or (proc is not None and proc.poll() is None):
+                return None
+            built, template, world, gateway_env, workspace = self.started[key]
+            log.warning("version %s of %s exited (%s); restarting it", version, product_id,
+                        proc.returncode if proc else "no process")
+            return await self.start(product_id, built, template, world, gateway_env, workspace, fresh=False)
+
     async def drain_and_stop(self, product_id: str, version: str, inflight: dict, timeout_s: float = 300) -> None:
         deadline = time.monotonic() + timeout_s
         while inflight.get((product_id, version), 0) > 0 and time.monotonic() < deadline:
             await asyncio.sleep(0.5)
         await asyncio.sleep(5)  # let a delivery that was routed just before the switch finish
         proc = self.procs.pop((product_id, version), None)
+        self.started.pop((product_id, version), None)  # a stopped old version is never revived
         if proc and proc.poll() is None:
             proc.terminate()
 
