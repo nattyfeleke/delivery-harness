@@ -20,6 +20,23 @@ The harness takes an order from Sim Hours and turns it into a running product. I
   - `box_desk` for Larkspur Pantry (Friday);
   - `probe` for any client with no template yet. It is read-only: it looks things up, moves no money, and answers `deferred`.
 
+### What decides the next stage, and where the ledger shows it
+- **The order of stages is fixed** in `_run_new` and `_run_change`. Each stage goes through `OrderRunner._stage`, which writes its ledger line and then **raises if the stage failed**. The next stage runs only if the one before succeeded. A failed stage is the last line for that order.
+- **The routing choice is made once per order,** by `template_for(client_name)`. It decides what each later stage does:
+
+| Template chosen | mold stage | implement | evaluate (checks) | Ledger shows |
+|---|---|---|---|---|
+| `box_desk` (Larkspur from Run B) | `box_mold.box_policy`, plain code | copies `templates/box_desk` | `checks/box_desk` | mold `harness: "plain-code mold reader"`, `model: null`, 0 tokens |
+| `refund_desk` (Halden) | a model reads the answers (Gemini free tier; keyword fallback) | copies `templates/refund_desk` | `checks/refund_desk` | mold `model: "gemini:gemini-3.5-flash-lite"`, with tokens |
+| `probe` (no template yet) | a fixed mold: release the probe | copies `templates/probe` | `checks/probe` | mold `harness: "delivery-harness"`; implement note "from template probe" |
+
+- **Two runs, from their ledger lines:**
+  - **Larkspur Run A (`01a28870`, `ledger/larkspur-pantry-e8d25d.jsonl`):** Larkspur had no template yet, so `template_for` gave none and the order took the probe. The ledger runs discover → mold (fixed probe mold) → implement ("v1.0.0 from template probe + mold; issue #1", commit `9ce18f9`) → evaluate (4 probe checks, twice) → deploy → release.
+  - **Larkspur Run F (`01a28f8a`, `ledger/larkspur-pantry-a33a00.jsonl`):** `template_for("Larkspur Pantry")` gave `box_desk`. The ledger runs discover (38 questions) → mold ("plain-code mold reader", 0 tokens) → implement (commit `6fc7349`, issue #1) → evaluate (26 box desk checks, twice) → deploy → release. The change order then ran mold ("plain-code change reader") → implement (`65c0a64`, issue #2) → evaluate → deploy → release.
+- **Where it stops holding:**
+  - The choice is by client name. A new client gets the probe until a template is written for it.
+  - A failed stage stops the order: there is no automatic retry of a later stage. Discovery is the exception: it waits out a Sim Hours outage for up to 55 minutes before it fails.
+
 ### Discovery
 - **What it does:** reads the brief (`view`) and the policy pages, then asks the people questions (the cap is 60 per order).
 - **Box desk questions:** `harness/box_mold.py: BOX_QUESTIONS`, matched to each person by role.
@@ -30,7 +47,8 @@ The harness takes an order from Sim Hours and turns it into a running product. I
 ### The mold
 The mold is `mold.json` in the product repository, one per version. Copies are in `molds/<product_id>/<version>.json`.
 - **Contents:** the policy values, the provenance of each value, and the decisions.
-- **Provenance:** a value is either `source: "answer"`, with the person, question and quote, or `source: "default"`, with the reason it was chosen.
+- **Provenance:** a value is either `source: "answer"`, with the person, question and quote, or `source: "default"`, with the reason it was chosen. A change order's values are kept under `changes`, with its text. `scripts/trace_molds.py` finds every quote in the conversation log and writes `results/mold-trace.md`.
+- **Where it stops holding:** a rule nobody states can't be quoted, so it becomes a default. Larkspur's 7th requirement was never disclosed, and no mold names it.
 - **Box desk:** `box_mold.box_policy` reads the answers with plain code (regular expressions over short, fixed sentences), and `box_mold.box_change` reads the change order. A change adds a new policy with `effective_from` set to the change order's virtual time. Tickets dated before it keep the old rules, even when version 1.1.0 serves them.
 - **Refund desk:** the mold stage uses a model (§6), with a keyword reader as the fallback.
 
@@ -47,7 +65,7 @@ The mold is `mold.json` in the product repository, one per version. Copies are i
   - `products/larkspur-pantry-a33a00/commits.txt`: author `delivery-harness[bot]`, message "Apply change order (v1.1.0)", `Issue: #2`, `Run: 01a28f8a-…`, `Order: larkspur-change-1`;
   - `products/larkspur-pantry-a33a00/issues/002.md`: the change order's text, with the same run and order;
   - `ledger/larkspur-pantry-a33a00.jsonl`: the implement, evaluate (gate passed, 2 runs of 26), deploy and release lines, all naming commit `65c0a64` and run `01a28f8a-…`;
-  - `scripts/verify_records.py` checks this chain for all 14 releases and writes `results/verify-records.md`.
+  - `scripts/verify_records.py` checks this chain for all 16 releases and writes `results/verify-records.md`.
 - **Templates and checks stay apart:** the template carries no checks. Checks never enter a product repository.
 
 ## 4. Checks and the gate: `harness/build.py: evaluate`
@@ -124,6 +142,7 @@ Why Larkspur's mold is plain code:
 | `molds/`, `products/` | mold per version; product repository bundle, issues, commits | `scripts/collect_records.py` |
 | `results/debriefs/` | Sim Hours' grade for a run | `scripts/save_debrief.py` |
 | `results/verify-records.md` | release checked against its repository, issue and ledger | `scripts/verify_records.py` |
+| `results/mold-trace.md` | mold value traced to its conversation line, default reason or change order | `scripts/trace_molds.py` |
 | `results/planted-bugs.md` | planted bug, and whether the checks caught it | `scripts/plant_bugs.py` |
 | `results/product-logs/<product_id>/` | product log per version (Halden runs 3 and 4: model calls) | copied from the server |
 

@@ -1,0 +1,20 @@
+commit fac0c02ba418010cc7f9d16c83f20e999b8160b7
+Author: delivery-harness[bot] <delivery-harness-bot@users.noreply.github.com>
+Date:   2026-12-19T20:56:44Z
+
+Build the box desk from the mold (v1.0.0)
+
+Issue: #1
+Run: 01a29016-ef79-7634-966d-226c54849356
+Order: larkspur-order-1
+
+commit 9b6f5ae1adf5bf1ce8f160dc9385a2cf6b4845e5
+Author: delivery-harness[bot] <delivery-harness-bot@users.noreply.github.com>
+Date:   2026-12-19T21:14:03Z
+
+Apply change order (v1.1.0)
+
+Issue: #2
+Run: 01a29016-ef79-7634-966d-226c54849356
+Order: larkspur-change-1
+

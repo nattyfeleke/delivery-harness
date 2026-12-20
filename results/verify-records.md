@@ -20,12 +20,14 @@ Written by `scripts/verify_records.py`. It clones each product repository from i
 | `larkspur-pantry-a8eb0a` | 1.1.0 | `e9b2acf` | `01a28ef4` | #2 | delivery-harness[bot] | 2 passed | yes |
 | `larkspur-pantry-a33a00` | 1.0.0 | `6fc7349` | `01a28f8a` | #1 | delivery-harness[bot] | 2 passed | yes |
 | `larkspur-pantry-a33a00` | 1.1.0 | `65c0a64` | `01a28f8a` | #2 | delivery-harness[bot] | 2 passed | yes |
+| `larkspur-pantry-b446ec` | 1.0.0 | `fac0c02` | `01a29016` | #1 | delivery-harness[bot] | 2 passed | yes |
+| `larkspur-pantry-b446ec` | 1.1.0 | `9b6f5ae` | `01a29016` | #2 | delivery-harness[bot] | 2 passed | yes |
 
 ## Ledger figures
 
-- **Lines checked:** 90, in 10 files.
-- **Timing:** 90 of 90 lines have started_at + duration_s equal to recorded_at (within 1 s).
-- **Tokens:** 79 lines have token counts; 11 lines (Halden run 1, `ledger/halden-trail-00da3e.jsonl`) were written before the redaction fix and hold `[redacted]`. That run is not in `releases/releases.jsonl`.
+- **Lines checked:** 101, in 11 files.
+- **Timing:** 101 of 101 lines have started_at + duration_s equal to recorded_at (within 1 s).
+- **Tokens:** 90 lines have token counts; 11 lines (Halden run 1, `ledger/halden-trail-00da3e.jsonl`) were written before the redaction fix and hold `[redacted]`. That run is not in `releases/releases.jsonl`.
 - **Cost:** every line has cost_usd 0. Every model call went to a free tier, and no call went to the Sim Hours model gateway.
 
 ## Result

@@ -48,14 +48,14 @@ Each row is a stage and the harness or model it was routed to, with what the led
 | Halden Trail (Wed) | evaluate | examiner-checks (held out) | 6 | 0 | 0.0000 | 9.476 | ok 6 |
 | Halden Trail (Wed) | deploy | delivery-harness | 6 | 0 | 0.0000 | 3.386 | ok 6 |
 | Halden Trail (Wed) | release | delivery-harness | 6 | 0 | 0.0000 | 2.004 | ok 6 |
-| Larkspur Pantry (Fri) | discover | delivery-harness | 7 | 0 | 0.0000 | 150.592 | ok 5, failed 2 |
+| Larkspur Pantry (Fri) | discover | delivery-harness | 8 | 0 | 0.0000 | 119.119 | ok 6, failed 2 |
 | Larkspur Pantry (Fri) | mold | delivery-harness | 2 | 0 | 0.0000 | 0.001 | ok 2 |
-| Larkspur Pantry (Fri) | mold | plain-code change reader | 4 | 0 | 0.0000 | 0.003 | ok 4 |
-| Larkspur Pantry (Fri) | mold | plain-code mold reader | 4 | 0 | 0.0000 | 0.015 | ok 4 |
-| Larkspur Pantry (Fri) | implement | template-instantiation | 10 | 0 | 0.0000 | 0.170 | ok 10 |
-| Larkspur Pantry (Fri) | evaluate | examiner-checks (held out) | 10 | 0 | 0.0000 | 9.330 | ok 10 |
-| Larkspur Pantry (Fri) | deploy | delivery-harness | 10 | 0 | 0.0000 | 1.593 | ok 10 |
-| Larkspur Pantry (Fri) | release | delivery-harness | 10 | 0 | 0.0000 | 4.312 | ok 10 |
+| Larkspur Pantry (Fri) | mold | plain-code change reader | 5 | 0 | 0.0000 | 0.003 | ok 5 |
+| Larkspur Pantry (Fri) | mold | plain-code mold reader | 5 | 0 | 0.0000 | 0.009 | ok 5 |
+| Larkspur Pantry (Fri) | implement | template-instantiation | 12 | 0 | 0.0000 | 0.170 | ok 12 |
+| Larkspur Pantry (Fri) | evaluate | examiner-checks (held out) | 12 | 0 | 0.0000 | 9.294 | ok 12 |
+| Larkspur Pantry (Fri) | deploy | delivery-harness | 12 | 0 | 0.0000 | 1.574 | ok 12 |
+| Larkspur Pantry (Fri) | release | delivery-harness | 12 | 0 | 0.0000 | 3.279 | ok 12 |
 
 ### Cost and time per accepted change (from `ledger/`)
 
@@ -71,6 +71,7 @@ One row per change order that went live. Stage time is the sum of the change's l
 | Larkspur C | `larkspur-pantry-b1b4f7` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 11.6 | 11.6 | 9.5 |
 | Larkspur E | `larkspur-pantry-a8eb0a` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 32.2 | 32.2 | 7.9 |
 | Larkspur F | `larkspur-pantry-a33a00` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 31.5 | 31.5 | 8.6 |
+| Larkspur G | `larkspur-pantry-b446ec` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 9.1 | 9.1 | 7.1 |
 
 ### Cost and time per delivery (from `deliveries/` and the product logs)
 
@@ -86,6 +87,7 @@ Model calls are counted in the product's own log (`results/product-logs/<product
 | Larkspur C | `larkspur-pantry-b1b4f7` | 346 | 0 (no model client) | 0 | 0.0000 | 618 | 50015 |
 | Larkspur E | `larkspur-pantry-a8eb0a` | 350 | 0 (no model client) | 0 | 0.0000 | 982 | 22618 |
 | Larkspur F | `larkspur-pantry-a33a00` | 349 | 0 (no model client) | 0 | 0.0000 | 3995 | 39354 |
+| Larkspur G | `larkspur-pantry-b446ec` | 349 | 0 (no model client) | 0 | 0.0000 | 453 | 3734 |
 
 ### Deliveries served (from `deliveries/`)
 
@@ -99,6 +101,7 @@ Model calls are counted in the product's own log (`results/product-logs/<product
 | Larkspur C | 346 | 288 | 58 | 0 | 0 | 1 | 618 |
 | Larkspur E | 350 | 343 | 7 | 0 | 0 | 1 | 982 |
 | Larkspur F | 349 | 334 | 15 | 0 | 0 | 0 | 3995 |
+| Larkspur G | 349 | 346 | 3 | 0 | 0 | 0 | 453 |
 
 <!-- tables:end -->
 

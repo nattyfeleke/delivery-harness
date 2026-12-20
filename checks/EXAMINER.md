@@ -96,6 +96,6 @@ Checks are in `checks/refund_desk/`: `test_policy_examples.py` (P), `test_servic
 - **They can't catch new wording.** The fake world's tickets use wordings seen in real runs.
 - **Sim Hours outages** are tested by `tests/test_traffic_retry.py` and the outage rehearsal, not by the gate.
 - **The released versions in the runs were gated on 26 box desk checks.** The 9 checks added on 2026-12-20
-  did not gate those releases. All 35 pass on the code Runs E and F released (v1.0.0 and v1.1.0 of
-  `larkspur-pantry-a8eb0a` and `larkspur-pantry-a33a00`, cloned from `products/`). They were not run on
+  did not gate those releases. All 35 pass on the code Runs E, F and G released (v1.0.0 and v1.1.0 of
+  `larkspur-pantry-a8eb0a`, `larkspur-pantry-a33a00` and `larkspur-pantry-b446ec`, cloned from `products/`). They were not run on
   the earlier releases.

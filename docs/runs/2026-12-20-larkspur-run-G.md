@@ -18,4 +18,8 @@ Source: `results/debriefs/01a29016-ef79-7634-966d-226c54849356.json`. Sim Hours 
 - **No question has asked about invoices.** Her fallback names them, so the missing requirement may be there. This is a guess, not something the debrief shows.
 
 ## Records
-This note and the debrief are the only Run G records in the repo. Its ledger, deliveries and conversations were not copied from the VPS.
+Copied from the server after the run ended:
+- `ledger/larkspur-pantry-b446ec.jsonl`: every stage, both releases (v1.0.0 and v1.1.0), each gate passed on 2 runs;
+- `deliveries/01a29016-ef79-7634-966d-226c54849356.jsonl`: 349 deliveries;
+- `conversations/larkspur-order-1~01a29016.jsonl` (44 questions) and `larkspur-change-1~01a29016.jsonl`;
+- `molds/larkspur-pantry-b446ec/` and the product repository in `products/larkspur-pantry-b446ec/`.
