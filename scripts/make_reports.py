@@ -129,9 +129,9 @@ def tables(led: list[dict]) -> str:
     out += ["### Cost and time per accepted change (from `ledger/`)", "",
             "One row per change order that went live. Stage time is the sum of the change's ledger lines "
             "(mold, implement, evaluate, deploy, release); wall time runs from the first line's `started_at` to "
-            "the release line's `recorded_at`. Cost is 0: no paid model and no Sim Hours model gateway.", "",
-            "| Run | Product | Version | Mold routed to | Tokens | Cost (USD) | Stage time (s) | Wall time (s) | Gate (s) |",
-            "|---|---|---|---|---|---|---|---|---|"]
+            "the release line's `recorded_at`. Live after: from the first line's `started_at` to the deploy line's `recorded_at`, the time new deliveries were held (at most 35 s, `HOLD_S`). Cost is 0: no paid model and no Sim Hours model gateway.", "",
+            "| Run | Product | Version | Mold routed to | Tokens | Cost (USD) | Stage time (s) | Wall time (s) | Gate (s) | Live after (s) |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
     changes: dict[tuple, list[dict]] = defaultdict(list)
     for r in led:
         if "change" in r["order_id"]:
@@ -149,9 +149,13 @@ def tables(led: list[dict]) -> str:
         wall = (datetime.fromisoformat(rel["recorded_at"].replace("Z", "+00:00"))
                 - datetime.fromisoformat(start.replace("Z", "+00:00"))).total_seconds()
         gate = sum(float(x["duration_s"]) for x in rows if x["stage"] == "evaluate")
+        dep = next((x for x in rows if x["stage"] == "deploy"), None)
+        live = ((datetime.fromisoformat(dep["recorded_at"].replace("Z", "+00:00"))
+                 - datetime.fromisoformat(start.replace("Z", "+00:00"))).total_seconds() if dep else None)
         route = mold.get("model") or mold.get("harness") or "plain code"
         out.append(f"| {run_name(run)} | `{pid}` | 1.1.0 | {route} | {sum(toks) if toks else 'not recorded'} | "
-                   f"{sum(float(x.get('cost_usd') or 0) for x in rows):.4f} | {stage_s:.1f} | {wall:.1f} | {gate:.1f} |")
+                   f"{sum(float(x.get('cost_usd') or 0) for x in rows):.4f} | {stage_s:.1f} | {wall:.1f} | {gate:.1f} | "
+                   f"{live:.1f} |" if live is not None else "— |")
     out.append("")
 
     out += ["### Cost and time per delivery (from `deliveries/` and the product logs)", "",

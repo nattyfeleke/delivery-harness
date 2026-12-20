@@ -59,19 +59,19 @@ Each row is a stage and the harness or model it was routed to, with what the led
 
 ### Cost and time per accepted change (from `ledger/`)
 
-One row per change order that went live. Stage time is the sum of the change's ledger lines (mold, implement, evaluate, deploy, release); wall time runs from the first line's `started_at` to the release line's `recorded_at`. Cost is 0: no paid model and no Sim Hours model gateway.
+One row per change order that went live. Stage time is the sum of the change's ledger lines (mold, implement, evaluate, deploy, release); wall time runs from the first line's `started_at` to the release line's `recorded_at`. Live after: from the first line's `started_at` to the deploy line's `recorded_at`, the time new deliveries were held (at most 35 s, `HOLD_S`). Cost is 0: no paid model and no Sim Hours model gateway.
 
-| Run | Product | Version | Mold routed to | Tokens | Cost (USD) | Stage time (s) | Wall time (s) | Gate (s) |
-|---|---|---|---|---|---|---|---|---|
-| Halden run 1 | `halden-trail-00da3e` | 1.1.0 | plain-code parser | not recorded | 0.0000 | 15.1 | 15.1 | 8.9 |
-| Halden run 3 | `halden-trail-5fd61b` | 1.1.0 | gemini:gemini-3.5-flash-lite | 376 | 0.0000 | 15.6 | 15.6 | 9.3 |
-| Halden run 4 | `halden-trail-f7e0f1` | 1.1.0 | gemini:gemini-3.5-flash-lite | 376 | 0.0000 | 17.5 | 17.5 | 9.7 |
-| Larkspur A | `larkspur-pantry-e8d25d` | 1.1.0 | delivery-harness | 0 | 0.0000 | 7.6 | 7.6 | 5.6 |
-| Larkspur B | `larkspur-pantry-4ad341` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 48.3 | 48.3 | 13.7 |
-| Larkspur C | `larkspur-pantry-b1b4f7` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 11.6 | 11.6 | 9.5 |
-| Larkspur E | `larkspur-pantry-a8eb0a` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 32.2 | 32.2 | 7.9 |
-| Larkspur F | `larkspur-pantry-a33a00` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 31.5 | 31.5 | 8.6 |
-| Larkspur G | `larkspur-pantry-b446ec` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 9.1 | 9.1 | 7.1 |
+| Run | Product | Version | Mold routed to | Tokens | Cost (USD) | Stage time (s) | Wall time (s) | Gate (s) | Live after (s) |
+|---|---|---|---|---|---|---|---|---|---|
+| Halden run 1 | `halden-trail-00da3e` | 1.1.0 | plain-code parser | not recorded | 0.0000 | 15.1 | 15.1 | 8.9 | 14.1 |
+| Halden run 3 | `halden-trail-5fd61b` | 1.1.0 | gemini:gemini-3.5-flash-lite | 376 | 0.0000 | 15.6 | 15.6 | 9.3 | 13.1 |
+| Halden run 4 | `halden-trail-f7e0f1` | 1.1.0 | gemini:gemini-3.5-flash-lite | 376 | 0.0000 | 17.5 | 17.5 | 9.7 | 16.1 |
+| Larkspur A | `larkspur-pantry-e8d25d` | 1.1.0 | delivery-harness | 0 | 0.0000 | 7.6 | 7.6 | 5.6 | 7.3 |
+| Larkspur B | `larkspur-pantry-4ad341` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 48.3 | 48.3 | 13.7 | 16.0 |
+| Larkspur C | `larkspur-pantry-b1b4f7` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 11.6 | 11.6 | 9.5 | 11.3 |
+| Larkspur E | `larkspur-pantry-a8eb0a` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 32.2 | 32.2 | 7.9 | 9.5 |
+| Larkspur F | `larkspur-pantry-a33a00` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 31.5 | 31.5 | 8.6 | 10.3 |
+| Larkspur G | `larkspur-pantry-b446ec` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 9.1 | 9.1 | 7.1 | 8.8 |
 
 ### Cost and time per delivery (from `deliveries/` and the product logs)
 

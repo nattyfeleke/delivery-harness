@@ -109,6 +109,8 @@ The full examiner's file is `checks/EXAMINER.md`: who writes the checks and from
   - When the new version is live (`end_change`), held deliveries go to it. So a request that arrives just after the change follows the new rule.
   - A delivery that was already running on the old version finishes there, because the old version is drained before it stops.
   - In the product, rules are chosen by the ticket's virtual time (`effective_from`), so the version that serves a ticket does not decide which rule it gets.
+  - **Tested** in `tests/test_changeover.py`: a delivery arriving during the build waits and is served by the new version; one already running on the old version finishes there; 30 deliveries across a switch are all served and each is attributed to the version that served it.
+  - **Where it stops holding:** the hold is at most 35 s (`HOLD_S`), and a change still building after 180 s (`CHANGE_MAX_S`) stops holding traffic. A held delivery then goes to the old version, which only has the old rules. The deliver deadline is 60 s, so 35 s leaves time to serve it. In the runs, every change went live within 16.1 s, so no held delivery reached the old version (`RESULTS.md`, "Live after").
 - **The product** (`templates/box_desk/box_desk/service.py`) keeps its own idempotency:
   - a lock per order;
   - a record of each ticket's decision;
