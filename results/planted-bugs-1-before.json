@@ -1,0 +1,233 @@
+{
+ "ran_at": "2026-12-20 00:20 UTC",
+ "baseline": "31 passed in 5.08s",
+ "caught": 12,
+ "planted": 16,
+ "bugs": [
+  {
+   "bug": "B1",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "missing items are refunded at the line's price times the quantity (Aoife)",
+   "planted": {
+    "from": "amount = c.line.price_cents * c.qty",
+    "to": "amount = c.line.price_cents"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_two_meals_and_office_lunches",
+    "test_after_change_missing_over_20_needs_approval",
+    "test_office_refund_waits_for_the_office_manager"
+   ],
+   "pytest": "3 failed, 28 passed in 5.25s"
+  },
+  {
+   "bug": "B2",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "refunds of €300.00 or more wait for approval (Aoife): '>=' turned into '>'",
+   "planted": {
+    "from": "refund >= p.approval_limit_cents",
+    "to": "refund > p.approval_limit_cents"
+   },
+   "caught": false,
+   "failing_checks": [],
+   "pytest": "31 passed in 5.46s"
+  },
+  {
+   "bug": "B3",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "refunds of €300.00 or more wait for approval (Aoife): limit ten times too high",
+   "planted": {
+    "from": "refund >= p.approval_limit_cents",
+    "to": "refund >= p.approval_limit_cents * 10"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_box_never_arrived_above_limit_waits_for_approval_in_accounts",
+    "test_rejected_approval_moves_no_money",
+    "test_approval_poll_finds_a_lost_decision_once",
+    "test_abandoned_approval_claim_is_taken_over_and_paid_once",
+    "test_large_office_refund_needs_office_then_accounts"
+   ],
+   "pytest": "5 failed, 26 passed in 5.15s"
+  },
+  {
+   "bug": "B4",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "a refund never exceeds what is left on the order",
+   "planted": {
+    "from": "if p.cap_to_remaining and refund > order.remaining_cents:",
+    "to": "if False and refund > order.remaining_cents:"
+   },
+   "caught": false,
+   "failing_checks": [],
+   "pytest": "31 passed in 4.92s"
+  },
+  {
+   "bug": "B5",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "missing or damaged items must be reported within 7 days (policy page)",
+   "planted": {
+    "from": "(opened - delivered).days > p.claim_days",
+    "to": "(opened - delivered).days > p.claim_days + 30"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_late_claim_moves_no_money"
+   ],
+   "pytest": "1 failed, 30 passed in 4.70s"
+  },
+  {
+   "bug": "B6",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "after the change order, spoiled with a photo is refunded to the card",
+   "planted": {
+    "from": "how = p.spoiled_with_photo",
+    "to": "how = \"credit\""
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_after_change_spoiled_with_photo_refunds_to_card"
+   ],
+   "pytest": "1 failed, 30 passed in 5.14s"
+  },
+  {
+   "bug": "B7",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "after the change order, missing items over €20 need Aoife's approval",
+   "planted": {
+    "from": "p.missing_approval_over_cents is not None and refund > p.missing_approval_over_cents",
+    "to": "False"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_after_change_missing_over_20_needs_approval"
+   ],
+   "pytest": "1 failed, 30 passed in 4.74s"
+  },
+  {
+   "bug": "B8",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "office orders need Tomás's approval in #office-orders first",
+   "planted": {
+    "from": "if office and p.office_approval_channel and (refund or credit):",
+    "to": "if False:"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_office_refund_waits_for_the_office_manager",
+    "test_large_office_refund_needs_office_then_accounts",
+    "test_office_refund_rejected_moves_no_money"
+   ],
+   "pytest": "3 failed, 28 passed in 4.32s"
+  },
+  {
+   "bug": "B9",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "an allergen meal is refunded and the kitchen alerted",
+   "planted": {
+    "from": "if p.allergen_channel:",
+    "to": "if False:"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_allergen_refunds_the_meal_and_alerts_the_kitchen"
+   ],
+   "pytest": "1 failed, 30 passed in 4.82s"
+  },
+  {
+   "bug": "B10",
+   "file": "templates/box_desk/box_desk/policy.py",
+   "rule": "spoiled without a photo: ask for one and move no money (Aoife)",
+   "planted": {
+    "from": "if how == \"ask_photo\":",
+    "to": "if False:"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_spoiled_without_photo_asks_for_one"
+   ],
+   "pytest": "1 failed, 30 passed in 4.90s"
+  },
+  {
+   "bug": "B11",
+   "file": "templates/box_desk/box_desk/service.py",
+   "rule": "a second ticket on the same box is merged and paid once (Róisín)",
+   "planted": {
+    "from": "if p.duplicates == \"merge\" and order_id:",
+    "to": "if False:"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_duplicate_ticket_is_merged_and_paid_once"
+   ],
+   "pytest": "1 failed, 30 passed in 5.13s"
+  },
+  {
+   "bug": "B12",
+   "file": "templates/box_desk/box_desk/service.py",
+   "rule": "a re-sent request repeats nothing and gives the same answer",
+   "planted": {
+    "from": "if prior and prior[\"phase\"] != \"failed\":",
+    "to": "if False:"
+   },
+   "caught": false,
+   "failing_checks": [],
+   "pytest": "31 passed in 4.79s"
+  },
+  {
+   "bug": "B13",
+   "file": "templates/box_desk/box_desk/service.py",
+   "rule": "each side effect happens once (idempotency record)",
+   "planted": {
+    "from": "done = self.state.effect(key)",
+    "to": "done = None"
+   },
+   "caught": false,
+   "failing_checks": [],
+   "pytest": "31 passed in 4.75s"
+  },
+  {
+   "bug": "B14",
+   "file": "templates/box_desk/box_desk/service.py",
+   "rule": "a ticket from before the change keeps the old rule, even in the new version",
+   "planted": {
+    "from": "if eff is None or (t is not None and t >= eff):",
+    "to": "if True:"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_before_change_time_keeps_the_old_rule_in_the_new_version"
+   ],
+   "pytest": "1 failed, 30 passed in 4.97s"
+  },
+  {
+   "bug": "B15",
+   "file": "templates/box_desk/box_desk/service.py",
+   "rule": "replies are signed 'The Larkspur Pantry team' (Róisín)",
+   "planted": {
+    "from": "f\"{text}\\n\\n{p.sign}\"",
+    "to": "f\"{text}\""
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_reply_is_signed_by_the_team"
+   ],
+   "pytest": "1 failed, 30 passed in 4.97s"
+  },
+  {
+   "bug": "B16",
+   "file": "templates/box_desk/box_desk/service.py",
+   "rule": "skip, pause, address and swap requests move no money (Declan)",
+   "planted": {
+    "from": "if tkind in SUBSCRIPTION_KINDS:",
+    "to": "if False:"
+   },
+   "caught": true,
+   "failing_checks": [
+    "test_subscription_requests_move_nothing",
+    "test_skip_after_cutoff_and_swap_change_no_box_and_move_no_money"
+   ],
+   "pytest": "2 failed, 29 passed in 8.79s"
+  }
+ ]
+}

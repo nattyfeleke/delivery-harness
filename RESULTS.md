@@ -50,12 +50,42 @@ Each row is a stage and the harness or model it was routed to, with what the led
 | Halden Trail (Wed) | release | delivery-harness | 6 | 0 | 0.0000 | 2.004 | ok 6 |
 | Larkspur Pantry (Fri) | discover | delivery-harness | 7 | 0 | 0.0000 | 150.592 | ok 5, failed 2 |
 | Larkspur Pantry (Fri) | mold | delivery-harness | 2 | 0 | 0.0000 | 0.001 | ok 2 |
-| Larkspur Pantry (Fri) | mold | plain-code change reader | 3 | 0 | 0.0000 | 0.003 | ok 3 |
+| Larkspur Pantry (Fri) | mold | plain-code change reader | 4 | 0 | 0.0000 | 0.003 | ok 4 |
 | Larkspur Pantry (Fri) | mold | plain-code mold reader | 4 | 0 | 0.0000 | 0.015 | ok 4 |
-| Larkspur Pantry (Fri) | implement | template-instantiation | 9 | 0 | 0.0000 | 0.170 | ok 9 |
-| Larkspur Pantry (Fri) | evaluate | examiner-checks (held out) | 9 | 0 | 0.0000 | 9.511 | ok 9 |
-| Larkspur Pantry (Fri) | deploy | delivery-harness | 9 | 0 | 0.0000 | 1.607 | ok 9 |
-| Larkspur Pantry (Fri) | release | delivery-harness | 9 | 0 | 0.0000 | 3.372 | ok 9 |
+| Larkspur Pantry (Fri) | implement | template-instantiation | 10 | 0 | 0.0000 | 0.170 | ok 10 |
+| Larkspur Pantry (Fri) | evaluate | examiner-checks (held out) | 10 | 0 | 0.0000 | 9.330 | ok 10 |
+| Larkspur Pantry (Fri) | deploy | delivery-harness | 10 | 0 | 0.0000 | 1.593 | ok 10 |
+| Larkspur Pantry (Fri) | release | delivery-harness | 10 | 0 | 0.0000 | 4.312 | ok 10 |
+
+### Cost and time per accepted change (from `ledger/`)
+
+One row per change order that went live. Stage time is the sum of the change's ledger lines (mold, implement, evaluate, deploy, release); wall time runs from the first line's `started_at` to the release line's `recorded_at`. Cost is 0: no paid model and no Sim Hours model gateway.
+
+| Run | Product | Version | Mold routed to | Tokens | Cost (USD) | Stage time (s) | Wall time (s) | Gate (s) |
+|---|---|---|---|---|---|---|---|---|
+| Halden run 1 | `halden-trail-00da3e` | 1.1.0 | plain-code parser | not recorded | 0.0000 | 15.1 | 15.1 | 8.9 |
+| Halden run 3 | `halden-trail-5fd61b` | 1.1.0 | gemini:gemini-3.5-flash-lite | 376 | 0.0000 | 15.6 | 15.6 | 9.3 |
+| Halden run 4 | `halden-trail-f7e0f1` | 1.1.0 | gemini:gemini-3.5-flash-lite | 376 | 0.0000 | 17.5 | 17.5 | 9.7 |
+| Larkspur A | `larkspur-pantry-e8d25d` | 1.1.0 | delivery-harness | 0 | 0.0000 | 7.6 | 7.6 | 5.6 |
+| Larkspur B | `larkspur-pantry-4ad341` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 48.3 | 48.3 | 13.7 |
+| Larkspur C | `larkspur-pantry-b1b4f7` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 11.6 | 11.6 | 9.5 |
+| Larkspur E | `larkspur-pantry-a8eb0a` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 32.2 | 32.2 | 7.9 |
+| Larkspur F | `larkspur-pantry-a33a00` | 1.1.0 | plain-code change reader | 0 | 0.0000 | 31.5 | 31.5 | 8.6 |
+
+### Cost and time per delivery (from `deliveries/` and the product logs)
+
+Model calls are counted in the product's own log (`results/product-logs/<product_id>/<version>.log`, lines that call `generativelanguage.googleapis.com`). The box desk makes no model calls: its template has no model client. Every call went to Gemini's free tier, so cost is 0. Tokens per delivery were not recorded.
+
+| Run | Product | Deliveries | Model calls | Calls per delivery | Cost per delivery (USD) | Median latency (ms) | 95th percentile (ms) |
+|---|---|---|---|---|---|---|---|
+| Halden run 1 | `halden-trail-00da3e` | 95 | log not kept | — | 0.0000 | 12358 | 50014 |
+| Halden run 3 | `halden-trail-5fd61b` | 72 | 48 | 0.67 | 0.0000 | 6450 | 38406 |
+| Halden run 4 | `halden-trail-f7e0f1` | 77 | 48 | 0.62 | 0.0000 | 43002 | 50029 |
+| Larkspur A | `larkspur-pantry-e8d25d` | 311 | 0 (no model client) | 0 | 0.0000 | 23 | 112 |
+| Larkspur B | `larkspur-pantry-4ad341` | 345 | 0 (no model client) | 0 | 0.0000 | 2143 | 50018 |
+| Larkspur C | `larkspur-pantry-b1b4f7` | 346 | 0 (no model client) | 0 | 0.0000 | 618 | 50015 |
+| Larkspur E | `larkspur-pantry-a8eb0a` | 350 | 0 (no model client) | 0 | 0.0000 | 982 | 22618 |
+| Larkspur F | `larkspur-pantry-a33a00` | 349 | 0 (no model client) | 0 | 0.0000 | 3995 | 39354 |
 
 ### Deliveries served (from `deliveries/`)
 
@@ -68,11 +98,24 @@ Each row is a stage and the harness or model it was routed to, with what the led
 | Larkspur B | 345 | 305 | 36 | 0 | 4 | 0 | 2143 |
 | Larkspur C | 346 | 288 | 58 | 0 | 0 | 1 | 618 |
 | Larkspur E | 350 | 343 | 7 | 0 | 0 | 1 | 982 |
-| Larkspur F | 161 | 148 | 13 | 0 | 0 | 0 | 7557 |
+| Larkspur F | 349 | 334 | 15 | 0 | 0 | 0 | 3995 |
 
 <!-- tables:end -->
 
-## Routing: one choice, why, and what the ledger shows it gained
+## Routing changes: each with its reason and measured effect
+Every row is a change in where a stage was sent. Figures come from the ledger lines named, the debriefs in `results/debriefs/` and the run notes in `docs/runs/`.
+
+| # | When | Stage | From → to | Reason | Measured effect |
+|---|---|---|---|---|---|
+| 1 | After Halden run 1 | Halden mold (new order) | no model answered (`ledger/halden-trail-00da3e.jsonl`: model `none`) → `gemini-3.5-flash-lite`, backup `gemini-3.1-flash-lite` | `gemini-2.5-flash` answered 404 (retired for new keys) and Mistral's free plan answered 402 (`docs/runs/2026-12-15-halden-run-1.md`, item 5) | Run 3: the backup answered (3,552 tokens, 2.745 s). Run 4: the first model answered (3,304 tokens, 1.886 s). Discovery went from 10 of 17 (run 1) to 16 of 17 (runs 3 and 4) |
+| 2 | After Halden run 1 | Halden mold (change order) | plain-code parser (1.078 s) → `gemini-3.5-flash-lite` | Run 1's change axis scored 43: 7 tickets were wrong after the change (`docs/runs/2026-12-15-halden-run-1.md`) | 376 tokens and 1.167 s (run 3), 3.183 s (run 4). Change axis: 1 of 2 checks (run 3), then 2 of 2 (run 4) |
+| 3 | After Halden run 1 | Halden ticket reading (product) | keyword reader alone while Gemini answered 503 → model tried 3 times before falling back, and a stronger keyword reader | Run 1: 6 tickets misread by the keyword fallback (`docs/runs/2026-12-15-halden-run-1.md`) | 48 model calls in each of runs 3 and 4 (0.67 and 0.62 per delivery, `results/product-logs/`). Outcome: 12 of 41 (run 1), 39 of 41 (run 3), 41 of 41 (run 4) |
+| 4 | Larkspur Run B onward | Larkspur mold (new order) | plain code instead of Halden's model route (`box_mold.box_policy`, "plain-code mold reader") | The Larkspur people answer with a few fixed sentences, word for word (`conversations/larkspur-order-1~*.jsonl`) | 0 tokens and a median 0.015 s, against Halden's 1.886 s. Outcome 42 of 42 in Runs E, F and G |
+| 5 | Larkspur Run B onward | Larkspur mold (change order) | plain code instead of Halden's model route (`box_mold.box_change`, "plain-code change reader") | The change order is one fixed paragraph per run (`conversations/larkspur-change-1~*.jsonl`) | 0 tokens and 0.003 s, against 376 tokens and 1.2–3.2 s for Halden's change. Change axis 2 of 2 in Runs E, F and G |
+
+Cost is $0 on every route: every model call went to a free tier, and no run used the Sim Hours model gateway, so Sim Hours did not measure cost. The gain from each change is in tokens, time and score.
+
+## Routing: the main choice, why, and what the ledger shows it gained
 **The choice.** Larkspur's mold stage is routed to plain code (`box_mold.box_policy`, ledger `harness: "plain-code mold reader"`). Halden's mold stage is routed to a free-tier model (`gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as the backup).
 
 **Why.**

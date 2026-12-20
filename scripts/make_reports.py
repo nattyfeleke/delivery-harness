@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import statistics
+from datetime import datetime
 from collections import defaultdict
 from pathlib import Path
 
@@ -60,8 +61,8 @@ def releases_md(led: list[dict]) -> str:
         if not rows:
             continue
         out += [f"## {client}", "",
-                "| Released (UTC) | Run | Product | Version | Kind | Commit | Issue | Gate | Mold |",
-                "|---|---|---|---|---|---|---|---|---|"]
+                "| Released (UTC) | Run | Product | Version | Kind | Commit | Issue | Gate | Mold | Ledger |",
+                "|---|---|---|---|---|---|---|---|---|---|"]
         for r in sorted(rows, key=lambda r: r.get("released_at") or r["recorded_at"]):
             st = by_commit.get(r.get("commit_sha") or "", {})
             issue = (st.get("implement") or {}).get("issue", "")
@@ -73,9 +74,10 @@ def releases_md(led: list[dict]) -> str:
                        ", ".join((x.get("summary") or "").split(" in ")[0] for x in runs) + ")"
             when = (r.get("released_at") or r["recorded_at"]).replace("T", " ")[:19]
             pid, v = r["product_id"], r["version"]
-            out.append(f"| {when} | {run_name(r.get('run_id'))} | `{pid}` | {v} | {r.get('kind', '')} | "
-                       f"`{(r.get('commit_sha') or '')[:7]}` | {issue} | {gate} | "
-                       f"[mold](molds/{pid}/{v}.json) |")
+            lpid = (st.get("implement") or {}).get("product_id", pid)
+            out.append(f"| {when} | {run_name(r.get('run_id'))} `{(r.get('run_id') or '')[:8]}` | `{lpid}` | {v} | "
+                       f"{r.get('kind', '')} | `{(r.get('commit_sha') or '')[:7]}` | {issue} | {gate} | "
+                       f"[mold](molds/{lpid}/{v}.json) | [ledger](ledger/{lpid}.jsonl) |")
         out.append("")
     return "\n".join(out) + "\n"
 
@@ -122,6 +124,62 @@ def tables(led: list[dict]) -> str:
             outcomes[r.get("outcome")] += 1
         out.append(f"| {client} | {stage} | {route} | {len(rows)} | {tok} | {cost:.4f} | {dur:.3f} | "
                    f"{', '.join(f'{k} {v}' for k, v in outcomes.items())} |")
+    out.append("")
+
+    out += ["### Cost and time per accepted change (from `ledger/`)", "",
+            "One row per change order that went live. Stage time is the sum of the change's ledger lines "
+            "(mold, implement, evaluate, deploy, release); wall time runs from the first line's `started_at` to "
+            "the release line's `recorded_at`. Cost is 0: no paid model and no Sim Hours model gateway.", "",
+            "| Run | Product | Version | Mold routed to | Tokens | Cost (USD) | Stage time (s) | Wall time (s) | Gate (s) |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    changes: dict[tuple, list[dict]] = defaultdict(list)
+    for r in led:
+        if "change" in r["order_id"]:
+            changes[(r["run_id"], r["product_id"])].append(r)
+    for (run, pid), rows in sorted(changes.items(), key=lambda kv: min(x["started_at"] for x in kv[1])):
+        rel = next((x for x in rows if x["stage"] == "release"), None)
+        if not rel:
+            continue
+        mold = next((x for x in rows if x["stage"] == "mold"), {})
+        toks = [int(x["tokens_in"]) + int(x["tokens_out"]) for x in rows
+                if str(x.get("tokens_in", "")).isdigit() and str(x.get("tokens_out", "")).isdigit()]
+        stage_s = sum(float(x["duration_s"]) for x in rows)
+        start = min(x["started_at"] for x in rows)
+
+        wall = (datetime.fromisoformat(rel["recorded_at"].replace("Z", "+00:00"))
+                - datetime.fromisoformat(start.replace("Z", "+00:00"))).total_seconds()
+        gate = sum(float(x["duration_s"]) for x in rows if x["stage"] == "evaluate")
+        route = mold.get("model") or mold.get("harness") or "plain code"
+        out.append(f"| {run_name(run)} | `{pid}` | 1.1.0 | {route} | {sum(toks) if toks else 'not recorded'} | "
+                   f"{sum(float(x.get('cost_usd') or 0) for x in rows):.4f} | {stage_s:.1f} | {wall:.1f} | {gate:.1f} |")
+    out.append("")
+
+    out += ["### Cost and time per delivery (from `deliveries/` and the product logs)", "",
+            "Model calls are counted in the product's own log (`results/product-logs/<product_id>/<version>.log`, lines "
+            "that call `generativelanguage.googleapis.com`). The box desk makes no model calls: its template has "
+            "no model client. Every call went to Gemini's free tier, so cost is 0. Tokens per delivery were not "
+            "recorded.", "",
+            "| Run | Product | Deliveries | Model calls | Calls per delivery | Cost per delivery (USD) | Median latency (ms) | 95th percentile (ms) |",
+            "|---|---|---|---|---|---|---|---|"]
+    for f in sorted((ROOT / "deliveries").glob("01*.jsonl")):
+        rows = jsonl(f)
+        if not rows:
+            continue
+        pids = sorted({r.get("product_id") or "" for r in rows} - {""})
+        calls = 0
+        logged = False
+        for pid in pids:
+            for log in (ROOT / "results" / "product-logs" / pid).glob("*.log"):
+                logged = True
+                calls += sum(1 for ln in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                             if "generativelanguage.googleapis.com" in ln)
+        is_box = all(p.startswith("larkspur") for p in pids)
+        lats = sorted(r.get("latency_ms") or 0 for r in rows)
+        p95 = lats[min(len(lats) - 1, int(round(0.95 * (len(lats) - 1))))]
+        calls_cell = str(calls) if logged else ("0 (no model client)" if is_box else "log not kept")
+        per = f"{calls / len(rows):.2f}" if logged else ("0" if is_box else "—")
+        out.append(f"| {run_name(f.stem)} | {', '.join(f'`{p}`' for p in pids)} | {len(rows)} | {calls_cell} | {per} | "
+                   f"0.0000 | {statistics.median(lats):.0f} | {p95:.0f} |")
     out.append("")
 
     out += ["### Deliveries served (from `deliveries/`)", "",

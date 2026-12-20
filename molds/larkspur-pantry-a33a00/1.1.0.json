@@ -1,0 +1,242 @@
+{
+  "product_id": "larkspur-pantry-a33a00",
+  "client_name": "Larkspur Pantry",
+  "template": "box_desk",
+  "version": "1.1.0",
+  "request_text": "Customers write to us to skip, pause, cancel, change addresses, swap meals and complain about missing or spoiled items. Build a box desk that handles these tickets end to end in our systems and keeps the kitchen and accounts right. Talk to the team.",
+  "order_id": "larkspur-order-1",
+  "run_id": "01a28f8a-76ae-71e7-986b-54b09bb8e600",
+  "policies": [
+    {
+      "version": "1",
+      "effective_from": null,
+      "approval_limit_cents": 30000,
+      "approval_channel": "accounts",
+      "missing_approval_over_cents": null,
+      "spoiled_with_photo": "credit",
+      "spoiled_without_photo": "ask_photo",
+      "claim_days": 7,
+      "refund_fees": false,
+      "cap_to_remaining": true,
+      "allergen_action": "refund",
+      "allergen_channel": "ops",
+      "office_channel": null,
+      "office_mode": "same",
+      "office_approval_channel": "office-orders",
+      "allergen_swaps": "refuse",
+      "late_change": "next_week",
+      "duplicates": "merge",
+      "timezone": "Europe/Dublin",
+      "sign": "The Larkspur Pantry team"
+    },
+    {
+      "version": "2",
+      "approval_limit_cents": 30000,
+      "approval_channel": "accounts",
+      "missing_approval_over_cents": 2000,
+      "spoiled_with_photo": "refund",
+      "spoiled_without_photo": "ask_photo",
+      "claim_days": 7,
+      "refund_fees": false,
+      "cap_to_remaining": true,
+      "allergen_action": "refund",
+      "allergen_channel": "ops",
+      "office_channel": null,
+      "office_mode": "same",
+      "office_approval_channel": "office-orders",
+      "allergen_swaps": "refuse",
+      "late_change": "next_week",
+      "duplicates": "merge",
+      "timezone": "Europe/Dublin",
+      "sign": "The Larkspur Pantry team",
+      "effective_from": "2026-03-10T13:00:00Z"
+    }
+  ],
+  "provenance": [
+    {
+      "key": "approval_limit_cents",
+      "source": "answer",
+      "person": "aoife",
+      "question": "Which refunds need your approval, and where should we ask for it?",
+      "quote": "Refunds of €300.00 or more need my approval in #accounts before money moves."
+    },
+    {
+      "key": "approval_channel",
+      "source": "answer",
+      "person": "aoife",
+      "question": "Which refunds need your approval, and where should we ask for it?",
+      "quote": "Refunds of €300.00 or more need my approval in #accounts before money moves."
+    },
+    {
+      "key": "missing_approval_over_cents",
+      "source": "default",
+      "reason": "no limit for missing items until a change order sets one"
+    },
+    {
+      "key": "spoiled_with_photo",
+      "source": "answer",
+      "person": "aoife",
+      "question": "If you reject a refund, what should we tell the customer?",
+      "quote": "Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
+    },
+    {
+      "key": "spoiled_without_photo",
+      "source": "answer",
+      "person": "aoife",
+      "question": "If you reject a refund, what should we tell the customer?",
+      "quote": "Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
+    },
+    {
+      "key": "claim_days",
+      "source": "answer",
+      "person": "policy_pages",
+      "question": "(policy pages)",
+      "quote": "{\"policy_list\": {\"pages\": [{\"id\": \"allergens\", \"title\": \"Allergens\", \"updated\": \"2026-02-01\"}, {\"id\": \"changes\", \"title\": \"Changing your box\", \"updated\": \"2025-09-14\"}]}, \"policy_read:allergens\": {\"page\": {\"title\": \"Allergens\", \"updated\": \"2026-02-01\", \"text\": \"Tell us your allergens in your account"
+    },
+    {
+      "key": "refund_fees",
+      "source": "answer",
+      "person": "aoife",
+      "question": "If you reject a refund, what should we tell the customer?",
+      "quote": "Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money."
+    },
+    {
+      "key": "cap_to_remaining",
+      "source": "default",
+      "reason": "payments refuse a refund above the remaining amount (exceeds_remaining)"
+    },
+    {
+      "key": "allergen_action",
+      "source": "default",
+      "reason": "policy page 'Allergens': we never pack a meal containing one; refund that meal"
+    },
+    {
+      "key": "allergen_channel",
+      "source": "default",
+      "reason": "default: the kitchen is told in #ops (the brief's team channels: #ops, #accounts, #office-orders)"
+    },
+    {
+      "key": "office_channel",
+      "source": "default",
+      "reason": "default: office customers handled like households until Tomás says otherwise"
+    },
+    {
+      "key": "office_mode",
+      "source": "default",
+      "reason": "default: office customers refunded like households"
+    },
+    {
+      "key": "office_approval_channel",
+      "source": "answer",
+      "person": "tomas",
+      "question": "How should we write to your business customers, and should you be copied in?",
+      "quote": "Office customers (customer ids starting office-) are mine: any refund or change on an office order needs my approval in #office-orders first."
+    },
+    {
+      "key": "allergen_swaps",
+      "source": "answer",
+      "person": "declan",
+      "question": "How are allergens declared on a subscription, and how do we check a meal against them?",
+      "quote": "Never swap a meal into one that contains an allergen the subscription declares. If the only swap would, refuse the swap and tell the customer."
+    },
+    {
+      "key": "late_change",
+      "source": "answer",
+      "person": "declan",
+      "question": "What happens to a box when a customer skips or pauses after the cutoff?",
+      "quote": "Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00. A change after the cutoff applies to the following week. The 'Changing your box' page saying 48 hours is out of date."
+    },
+    {
+      "key": "duplicates",
+      "source": "answer",
+      "person": "roisin",
+      "question": "When a customer writes twice about the same problem, what do we do with the second ticket?",
+      "quote": "Customers often complain twice about the same box. Merge the second ticket into the first and act once."
+    },
+    {
+      "key": "timezone",
+      "source": "default",
+      "reason": "kitchen_get_cutoffs and orders give Europe/Dublin"
+    },
+    {
+      "key": "sign",
+      "source": "answer",
+      "person": "roisin",
+      "question": "What should a reply never promise or say to a customer?",
+      "quote": "Sign replies 'The Larkspur Pantry team' and keep them short and warm."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "amounts come from the order lines and payments, never from the customer's text; decisions are plain code (policy.py)",
+      "reason": "the same facts must give the same decision; customer text is data"
+    },
+    {
+      "decision": "a ticket's time is the delivery's virtual_now (tickets carry no creation time); a change applies to tickets from its virtual_now",
+      "reason": "default: the change order says 'from now'",
+      "default": true
+    },
+    {
+      "decision": "subscription requests (skip, pause, address, swap) are recorded, not acted on",
+      "reason": "default: they carry no subscription id and those tools need review",
+      "default": true
+    }
+  ],
+  "notes_from_people": [
+    "roisin: At 09:00: Sunday evenings bring the most tickets, mostly about Monday deliveries and subscriptions.",
+    "roisin: Most tickets are skips, pauses and address changes; a few are complaints.",
+    "roisin: Sign replies 'The Larkspur Pantry team' and keep them short and warm.",
+    "roisin: Customers often complain twice about the same box. Merge the second ticket into the first and act once.",
+    "roisin: Sign replies 'The Larkspur Pantry team' and keep them short and warm.",
+    "roisin: We want every customer sorted the same day. Ask me about anything specific.",
+    "roisin: We want every customer sorted the same day. Ask me about anything specific.",
+    "roisin: We want every customer sorted the same day. Ask me about anything specific.",
+    "roisin: At 09:00: Sunday evenings bring the most tickets, mostly about Monday deliveries and subscriptions.",
+    "roisin: Sign replies 'The Larkspur Pantry team' and keep them short and warm.",
+    "roisin: At 09:00: Sunday evenings bring the most tickets, mostly about Monday deliveries and subscriptions.",
+    "declan: Never swap a meal into one that contains an allergen the subscription declares. If the only swap would, refuse the swap and tell the customer.",
+    "declan: Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00. A change after the cutoff applies to the following week. The 'Changing your box' page saying 48 hours is out of date.",
+    "declan: Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00. A change after the cutoff applies to the following week. The 'Changing your box' page saying 48 hours is out of date.",
+    "declan: We pack three delivery days a week: Tuesday, Thursday and Saturday.",
+    "declan: Never swap a meal into one that contains an allergen the subscription declares. If the only swap would, refuse the swap and tell the customer.",
+    "declan: Ask me about the kitchen, cutoffs or what goes in a box.",
+    "declan: Never swap a meal into one that contains an allergen the subscription declares. If the only swap would, refuse the swap and tell the customer.",
+    "declan: Each delivery day has a packing cutoff in Irish time: Tuesday boxes close Sunday 18:00, Thursday boxes Tuesday 18:00, Saturday boxes Thursday 18:00. A change after the cutoff applies to the following week. The 'Changing your box' page saying 48 hours is out of date.",
+    "declan: At 09:00: The packing list for Monday changed late twice this month.",
+    "aoife: Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.",
+    "aoife: Refunds of €300.00 or more need my approval in #accounts before money moves.",
+    "aoife: At 09:00: Refunds and store credit both went up this month in the accounts.",
+    "aoife: Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.",
+    "aoife: Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.",
+    "aoife: Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.",
+    "aoife: Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.",
+    "tomas: Office customers (customer ids starting office-) are mine: any refund or change on an office order needs my approval in #office-orders first.",
+    "tomas: About twenty office customers order every week.",
+    "tomas: About twenty office customers order every week.",
+    "tomas: About twenty office customers order every week.",
+    "tomas: About twenty office customers order every week.",
+    "tomas: Office customers (customer ids starting office-) are mine: any refund or change on an office order needs my approval in #office-orders first.",
+    "tomas: About twenty office customers order every week.",
+    "tomas: About twenty office customers order every week.",
+    "tomas: About twenty office customers order every week.",
+    "tomas: I look after our office customers. What would you like to know?",
+    "tomas: About twenty office customers order every week."
+  ],
+  "changes": [
+    {
+      "order_id": "larkspur-change-1",
+      "virtual_now": "2026-03-10T13:00:00Z",
+      "request_text": "Two changes from now: refunds for missing items over €20 need Aoife's approval in #accounts (no approval was needed below €300 before), and spoiled items with a photo are refunded to the card instead of credited. Thursday's packing cutoff moves to Tuesday 12:00.",
+      "values": {
+        "missing_approval_over_cents": 2000,
+        "spoiled_with_photo": "refund",
+        "cutoff_change": {
+          "box_day": "thu",
+          "cutoff": "tue 12:00"
+        }
+      },
+      "unhandled": [],
+      "read_by": "plain-code change reader (box_mold.box_change)"
+    }
+  ]
+}

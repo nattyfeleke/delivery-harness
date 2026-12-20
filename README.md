@@ -11,8 +11,11 @@ Results: Halden Trail best run **99**, Larkspur Pantry best run **98**. The figu
 |---|---|
 | `DESIGN.md` | how the harness works: stages, molds, build, checks and gate, deployment, traffic, change-over, routing |
 | `RELEASES.md` | every release, with its commit, issue, gate result and mold (generated from the records) |
-| `RESULTS.md` | scores per run, routing and cost per stage, deliveries (tables generated from the records) |
-| `CLAIMS.md` | each claim with its evidence, and the gaps |
+| `RESULTS.md` | scores per run; cost and time per stage, per change and per delivery; routing changes with reason and effect |
+| `CLAIMS.md` | each claim with its evidence, the gaps, and a note to the client |
+| `checks/EXAMINER.md` | the examiner: who writes the checks, the access boundary, the gate's configuration, every rule with its check |
+| `results/verify-records.md` | every release checked against its product repository, issue and ledger |
+| `results/planted-bugs.md` | which planted bugs the checks catch |
 | `docs/runs/` | one note per run: what happened, why, and what was changed |
 
 ## Start it
@@ -63,6 +66,7 @@ Runtime state with tokens lives in `var/` and raw call logs in `logs/`; both are
 | `harness/store.py`, `harness/records.py` | SQLite state; the append-only records |
 | `templates/box_desk/`, `templates/refund_desk/`, `templates/probe/` | product templates (no checks inside) |
 | `checks/<template>/` | the held-out checks the gate runs |
+| `scripts/verify_records.py`, `scripts/plant_bugs.py` | check the records against each other; plant bugs and see which checks catch them |
 | `scripts/rehearse_larkspur.py`, `scripts/fake_larkspur.py` | a full local Larkspur run against a fake world (`FAKE_OUTAGE_S=N` for an outage) |
 
 ## Credits

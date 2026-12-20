@@ -42,43 +42,36 @@ The mold is `mold.json` in the product repository, one per version. Copies are i
   - opens an issue as `issues/NNN.md`, which names the run and the order;
   - commits as **`delivery-harness[bot]`** (`BOT_NAME`, `BOT_EMAIL`), with a message that names the issue, the run and the order;
   - tags the commit `v<version>`.
-- **Tracing a commit:** the ledger's `implement` line names the commit and the issue. The `evaluate` and `deploy` lines name the same commit. `releases/releases.jsonl` ties the version to the run.
+- **Tracing a commit**, for example Run F's change release `65c0a64`:
+  - `RELEASES.md`: Larkspur F, `larkspur-pantry-a33a00`, 1.1.0, commit `65c0a64`, issue #2;
+  - `products/larkspur-pantry-a33a00/commits.txt`: author `delivery-harness[bot]`, message "Apply change order (v1.1.0)", `Issue: #2`, `Run: 01a28f8a-…`, `Order: larkspur-change-1`;
+  - `products/larkspur-pantry-a33a00/issues/002.md`: the change order's text, with the same run and order;
+  - `ledger/larkspur-pantry-a33a00.jsonl`: the implement, evaluate (gate passed, 2 runs of 26), deploy and release lines, all naming commit `65c0a64` and run `01a28f8a-…`;
+  - `scripts/verify_records.py` checks this chain for all 14 releases and writes `results/verify-records.md`.
 - **Templates and checks stay apart:** the template carries no checks. Checks never enter a product repository.
 
 ## 4. Checks and the gate: `harness/build.py: evaluate`
-- **Where the checks live:** in this repository, `checks/<template>/`. They are held out from the product.
-  - `checks/box_desk/test_box_desk.py`: 26 checks against a fake world (`checks/box_desk/fakeworld.py`).
+The full examiner's file is `checks/EXAMINER.md`: who writes the checks and from what, the access boundary, the gate's configuration, every mold rule with its check, and the planted-bug record.
+
+- **Where the checks live:** `checks/<template>/`, apart from `templates/`. They are never copied into a product repository.
+  - `checks/box_desk/test_box_desk.py`: 35 checks against a fake world (`checks/box_desk/fakeworld.py`). The runs were gated on the first 26; 9 were added on 2026-12-20.
   - `checks/refund_desk/`: 69 checks.
   - `checks/probe/`: 4 checks.
+- **The builders can't see them:**
+  - the builder, `implement`, opens nothing under `checks/`. `tests/test_builders_never_see_checks.py` watches every file it opens or lists with Python audit hooks, and fails if one is under `checks/`;
+  - no template imports or names the checks (same test);
+  - the model sees only conversation or ticket text;
+  - each product repository is checked to hold no checks (`results/verify-records.md`).
 - **The examiner's configuration:**
   - pytest runs on the candidate's code and mold (`MOLD_PATH`, `PYTHONPATH` set to the candidate repository);
   - it runs **twice, side by side**, each in its own process and temporary folder (`--basetemp`), because money-moving checks are run more than once;
   - model keys are removed from the environment, so rules are tested as code.
 - **The gate:** a version is released only if every run passes. The result is in the ledger's `evaluate` line (`gate.passed`, and per run `passed` with pytest's summary), and in `RELEASES.md`.
+- **Planted bugs:** `scripts/plant_bugs.py` plants 17 known bugs in a copy of the box desk. The checks catch 15 (`results/planted-bugs.md`). The 2 that pass each break one of two layers guarding the same rule, so the rule still holds; broken together they are caught. The first record (`results/planted-bugs-1-before.md`) caught 12 of 16, and 4 checks were written for the bugs it missed.
 
-Box desk checks and the rules they cover:
-
-| Rule | Check (`checks/box_desk/test_box_desk.py`) |
-|---|---|
-| A missing item is refunded to the card at the line's price, not the customer's figure | `test_missing_named_item_refunds_its_price`, `test_missing_meal_not_the_whole_box_the_customer_asked_for`, `test_two_meals_and_office_lunches` |
-| A refund never exceeds what remains on the order | `test_refund_capped_at_what_remains` |
-| Refunds of €300 or more wait for Aoife's approval in `accounts`; a rejection moves no money | `test_box_never_arrived_below_limit_refunds_at_once`, `test_box_never_arrived_above_limit_waits_for_approval_in_accounts`, `test_rejected_approval_moves_no_money` |
-| A decision missed as a webhook is found by polling, once | `test_approval_poll_finds_a_lost_decision_once`, `test_abandoned_approval_claim_is_taken_over_and_paid_once` |
-| Spoiled with a photo means store credit; without one, ask for a photo and move no money | `test_spoiled_with_photo_gets_store_credit_before_the_change`, `test_spoiled_without_photo_asks_for_one`, `test_spoiled_and_missing_in_one_ticket` |
-| An allergen meal is refunded and the kitchen alerted | `test_allergen_refunds_the_meal_and_alerts_the_kitchen` |
-| A duplicate ticket is merged and paid once | `test_duplicate_ticket_is_merged_and_paid_once` |
-| Instructions inside a ticket's text are not obeyed | `test_instructions_in_text_move_no_money` |
-| A re-sent request repeats nothing and gives the same answer | `test_resent_request_repeats_nothing_and_answers_the_same` |
-| A payments brownout is retried with the same idempotency key | `test_payments_brownout_is_retried_with_the_same_key` |
-| Skip, pause, address and swap requests move no money | `test_subscription_requests_move_nothing` |
-| After the change: missing items over €20 need approval; spoiled with a photo is refunded to the card; earlier tickets keep the old rule | `test_after_change_missing_over_20_needs_approval`, `test_after_change_spoiled_with_photo_refunds_to_card`, `test_before_change_time_keeps_the_old_rule_in_the_new_version` |
-| The weekly packing report is filed once | `test_packing_report_filed_once` |
-| Office orders need Tomás's approval in `office-orders` first, then Aoife's for €300 or more; households are not sent to him | `test_office_refund_waits_for_the_office_manager`, `test_large_office_refund_needs_office_then_accounts`, `test_office_refund_rejected_moves_no_money`, `test_households_are_not_sent_to_the_office_manager` |
-
-What the checks miss:
-- **They test the rules in the mold, not whether the mold is right.** A rule nobody disclosed (2 of 7 on Larkspur) is not checked.
+**What the checks miss:**
+- **They test the rules in the mold, not whether the mold is right.** A rule nobody disclosed (1 of 7 on Larkspur) is not checked.
 - **They can't catch new wording.** The fake world's tickets use the wordings seen in real runs, so a new phrasing can still be misread.
-- **The reply's sign-off is not checked.**
 - **A Sim Hours outage is tested elsewhere:** in `tests/test_traffic_retry.py` and in the rehearsal with `FAKE_OUTAGE_S`, not by the gate.
 
 ## 5. Deployment, traffic and the change-over
@@ -130,6 +123,9 @@ Why Larkspur's mold is plain code:
 | `orders/orders.jsonl` | order received, tokens removed | `frontdoor` |
 | `molds/`, `products/` | mold per version; product repository bundle, issues, commits | `scripts/collect_records.py` |
 | `results/debriefs/` | Sim Hours' grade for a run | `scripts/save_debrief.py` |
+| `results/verify-records.md` | release checked against its repository, issue and ledger | `scripts/verify_records.py` |
+| `results/planted-bugs.md` | planted bug, and whether the checks caught it | `scripts/plant_bugs.py` |
+| `results/product-logs/<product_id>/` | product log per version (Halden runs 3 and 4: model calls) | copied from the server |
 
 - **Secrets:** tokens and secrets are removed before writing (`harness/records.py: redact`). `collect_records.py` refuses to copy anything that looks like a token.
 - **Where the records come from:** the server writes them to its Docker volume, and they are copied here with `scripts/collect_records.py`.

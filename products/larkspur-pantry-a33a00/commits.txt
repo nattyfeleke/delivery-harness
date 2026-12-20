@@ -8,3 +8,13 @@ Issue: #1
 Run: 01a28f8a-76ae-71e7-986b-54b09bb8e600
 Order: larkspur-order-1
 
+commit 65c0a645e1c73a8a54c6cedfce3eb29780403095
+Author: delivery-harness[bot] <delivery-harness-bot@users.noreply.github.com>
+Date:   2026-12-19T18:45:18Z
+
+Apply change order (v1.1.0)
+
+Issue: #2
+Run: 01a28f8a-76ae-71e7-986b-54b09bb8e600
+Order: larkspur-change-1
+

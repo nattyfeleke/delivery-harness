@@ -35,6 +35,7 @@ ORDERS = {
     "LKO-21": [line("meal", "12.50", 4), FEE("9.00")],
     "LKO-22": [line("meal", "9.00", 5), FEE("14.00")],
     "LKO-38": [line("salad", "9.00"), line("meal", "12.50", 4), FEE("5.00")],
+    "LKO-30": [line("meal", "12.50", 4), FEE("250.00")],
 }
 CUSTOMERS = {"LKO-5": "office-quayside", "LKO-6": "office-harbour"}
 ALREADY_REFUNDED = {"LKO-12": 5500}
@@ -59,6 +60,7 @@ TICKETS = {
     "LK-22": ("LKO-22", "Two meals missing from LKO-22 (2 x 9.00)."),
     "LK-38": ("LKO-38", "The salad in box LKO-38 was spoiled, photo attached."),
     "LM-4": ("LMO-4", "Please skip next week's box."),
+    "LK-30": ("LKO-30", "Box LKO-30 never arrived. Refund the 300.00 please."),
 }
 
 
